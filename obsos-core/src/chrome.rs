@@ -730,7 +730,7 @@ pub fn main_menu(ctx: &egui::Context, shell: &mut Shell, p: &Palette, actions: &
                     actions.push(Action::Panel(panel));
                 }
                 ui.add_space(2.0);
-                ui.label(RichText::new(crate::tf!("   Профиль: {} · {}", "   Profile: {} · {}", shell.profile.name, shell.profile.settings.device_name)).size(11.0).color(p.dim));
+                ui.label(RichText::new(crate::tf!("   Профиль: {} · {}", "   Profile: {} · {}" => "   プロファイル: {} · {}", shell.profile.name, shell.profile.settings.device_name)).size(11.0).color(p.dim));
             });
         });
     });
@@ -911,7 +911,7 @@ pub fn toolbar(ui: &mut Ui, shell: &mut Shell, look: &Look, p: &Palette, actions
                     }
                 }
                 let text_rect = Rect::from_min_max(pos2(pill.left() + 32.0, pill.top() + 3.0), pos2(inner_right - 2.0, pill.bottom() - 3.0));
-                let hint = crate::tf!("Адрес или поиск в {}", "Search {} or type a URL", shell.profile.settings.search.title());
+                let hint = crate::tf!("Адрес или поиск в {}", "Search {} or type a URL" => "{}で検索、またはURLを入力", shell.profile.settings.search.title());
                 let edit = egui::TextEdit::singleline(&mut shell.address)
                     .id(address_id)
                     .hint_text(hint)
@@ -947,9 +947,9 @@ pub fn toolbar(ui: &mut Ui, shell: &mut Shell, look: &Look, p: &Palette, actions
                     let tip = if !enabled {
                         t("Блокировка рекламы выключена (Настройки)", "Ad blocking is off (Settings)").to_string()
                     } else if allowed {
-                        crate::tf!("Реклама на {host} не блокируется — включить", "Ads are not blocked on {host} — turn on")
+                        crate::tf!("Реклама на {host} не блокируется — включить", "Ads are not blocked on {host} — turn on" => "{host} では広告をブロックしていません ― 押すとオン")
                     } else {
-                        crate::tf!("Заблокировано рекламы и трекеров: {count}. Щелчок — не блокировать на {host}", "Ads and trackers blocked: {count}. Click to stop blocking on {host}")
+                        crate::tf!("Заблокировано рекламы и трекеров: {count}. Щелчок — не блокировать на {host}", "Ads and trackers blocked: {count}. Click to stop blocking on {host}" => "ブロックした広告と追跡: {count}。押すと {host} でのブロックを止めます")
                     };
                     let shield = icon_button_response(ui, Icon::Shield(enabled && !allowed), enabled, &tip, p);
                     if enabled && !allowed && count > 0 {

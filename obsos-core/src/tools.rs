@@ -46,7 +46,7 @@ pub fn leak_count(password: &str) -> Result<u64, String> {
         .header("Add-Padding", "true");
     let response = crate::net::Client.send(&request)?;
     if response.status != 200 {
-        return Err(crate::tf!("сервер ответил {}", "server returned {}", response.status));
+        return Err(crate::tf!("сервер ответил {}", "server returned {}" => "サーバーの応答: {}", response.status));
     }
     let text = String::from_utf8_lossy(&response.body);
     Ok(text

@@ -143,7 +143,7 @@ fn when(ms: u64) -> String {
     if age < 60 {
         String::from(t("только что", "just now"))
     } else if age < 3600 {
-        crate::tf!("{} мин назад", "{} min ago", age / 60)
+        crate::tf!("{} мин назад", "{} min ago" => "{} 分前", age / 60)
     } else {
         format!("{d:02}.{mo:02}.{y} {h:02}:{mi:02}")
     }
@@ -271,7 +271,7 @@ fn overlays(ctx: &egui::Context, shell: &mut Shell, page: Rect, p: &Palette, act
             egui::Frame::new().fill(p.toolbar).corner_radius(4).inner_margin(Margin::symmetric(12, 8)).stroke(Stroke::new(1.0_f32, p.accent)).show(ui, |ui| {
                 ui.horizontal_wrapped(|ui| match bar {
                     Infobar::SaveLogin(login) => {
-                        ui.label(crate::tf!("Сохранить пароль для {} ({})?", "Save password for {} ({})?", login.origin, if login.username.is_empty() { t("без имени", "no name") } else { &login.username }));
+                        ui.label(crate::tf!("Сохранить пароль для {} ({})?", "Save password for {} ({})?" => "{}({})のパスワードを保存しますか?", login.origin, if login.username.is_empty() { t("без имени", "no name") } else { &login.username }));
                         if ui.button(t("Сохранить", "Save")).clicked() {
                             shell.save_login(login.clone());
                             shell.infobars.remove(index);
@@ -283,7 +283,7 @@ fn overlays(ctx: &egui::Context, shell: &mut Shell, page: Rect, p: &Palette, act
                         }
                     }
                     Infobar::ChooseLogin(origin) => {
-                        ui.label(crate::tf!("Войти на {origin} как:", "Sign in to {origin} as:"));
+                        ui.label(crate::tf!("Войти на {origin} как:", "Sign in to {origin} as:" => "{origin} にログインするアカウント:"));
                         let id = shell.active_view().map(|w| w.id());
                         for login in shell.profile.logins_for(origin) {
                             let name = if login.username.is_empty() { String::from(t("(без имени)", "(no name)")) } else { login.username.clone() };
@@ -302,7 +302,7 @@ fn overlays(ctx: &egui::Context, shell: &mut Shell, page: Rect, p: &Palette, act
                         let explain = if what == "MediaSource" {
                             String::from(t("Сайт хочет потоковое видео (Media Source Extensions) — в движке Servo его нет.", "This site wants streaming video (Media Source Extensions), which Servo doesn't support."))
                         } else {
-                            crate::tf!("Servo не умеет: {what}.", "Servo doesn't support: {what}.")
+                            crate::tf!("Servo не умеет: {what}.", "Servo doesn't support: {what}." => "Servoが対応していない機能: {what}")
                         };
                         ui.label(explain);
                         if ui.button(t("Открыть в Chromium", "Open in Chromium")).clicked() {
@@ -334,7 +334,7 @@ fn permission_bars(ctx: &egui::Context, shell: &mut Shell, page: Rect, p: &Palet
         egui::Frame::new().fill(p.toolbar).corner_radius(4).inner_margin(Margin::symmetric(12, 8)).stroke(Stroke::new(1.0_f32, p.accent)).show(ui, |ui| {
             ui.set_max_width((page.width() - 40.0).max(200.0));
             ui.horizontal_wrapped(|ui| {
-                ui.label(crate::tf!("Сайт {host} просит доступ к {what}.", "{host} wants to use your {what}."));
+                ui.label(crate::tf!("Сайт {host} просит доступ к {what}.", "{host} wants to use your {what}." => "{host} が{what}の使用を求めています。"));
                 if ui.button(t("Разрешить", "Allow")).clicked() {
                     answer = Some(true);
                 }
@@ -361,7 +361,7 @@ fn update_bar(ctx: &egui::Context, shell: &mut Shell, page: Rect, p: &Palette) {
             ui.set_max_width((page.width() - 40.0).clamp(200.0, 520.0));
             ui.horizontal_wrapped(|ui| match &state {
                 State::Available { version, .. } => {
-                    ui.label(crate::tf!("Доступна новая версия OBSOS {version}.", "OBSOS {version} is available."));
+                    ui.label(crate::tf!("Доступна новая версия OBSOS {version}.", "OBSOS {version} is available." => "OBSOS {version} が公開されています。"));
                     if ui.button(t("Обновить", "Update")).clicked() {
                         crate::update::install();
                     }
@@ -370,11 +370,11 @@ fn update_bar(ctx: &egui::Context, shell: &mut Shell, page: Rect, p: &Palette) {
                     }
                 }
                 State::Downloading { version, got, total } => {
-                    let done = total.filter(|t| *t > 0).map(|t| format!("{} %", got * 100 / t)).unwrap_or_else(|| crate::tf!("{} МБ", "{} MB", got / (1024 * 1024)));
-                    ui.label(crate::tf!("Загрузка OBSOS {version}: {done}", "Downloading OBSOS {version}: {done}"));
+                    let done = total.filter(|t| *t > 0).map(|t| format!("{} %", got * 100 / t)).unwrap_or_else(|| crate::tf!("{} МБ", "{} MB" => "{} MB", got / (1024 * 1024)));
+                    ui.label(crate::tf!("Загрузка OBSOS {version}: {done}", "Downloading OBSOS {version}: {done}" => "OBSOS {version} をダウンロード中: {done}"));
                 }
                 State::Ready { version } => {
-                    ui.label(crate::tf!("OBSOS {version} установлен.", "OBSOS {version} is installed."));
+                    ui.label(crate::tf!("OBSOS {version} установлен.", "OBSOS {version} is installed." => "OBSOS {version} を入れました。"));
                     if ui.button(t("Перезапустить", "Restart")).clicked() {
                         crate::update::request_restart();
                         shell.quit = true;
@@ -384,7 +384,7 @@ fn update_bar(ctx: &egui::Context, shell: &mut Shell, page: Rect, p: &Palette) {
                     }
                 }
                 State::Failed(error) => {
-                    ui.label(crate::tf!("Не удалось обновить: {error}", "Update failed: {error}"));
+                    ui.label(crate::tf!("Не удалось обновить: {error}", "Update failed: {error}" => "更新に失敗しました: {error}"));
                     if ui.button(t("Закрыть", "Close")).clicked() {
                         crate::update::dismiss();
                     }
@@ -575,7 +575,7 @@ fn passwords(ui: &mut Ui, shell: &mut Shell) {
     if shell.profile.foreign_logins > 0 {
         ui.label(RichText::new(crate::tf!(
             "Ещё {} пароль(ей) с других устройств зашифрованы другим паролем синхронизации — задайте такой же в «Синхронизации».",
-            "{} more password(s) from other devices use a different sync passphrase. Set the same one in Sync.",
+            "{} more password(s) from other devices use a different sync passphrase. Set the same one in Sync." => "ほかの端末のパスワード {} 件は、別の同期用の合言葉を使っています。「同期」で同じ合言葉を設定してください。",
             shell.profile.foreign_logins
         )).small());
     }
@@ -638,8 +638,8 @@ fn check_leak(shell: &mut Shell, record: String, password: String) {
     let _ = std::thread::Builder::new().name(String::from("obsos-leak")).spawn(move || {
         let text = match crate::tools::leak_count(&password) {
             Ok(0) => String::from(t("✓ в утечках не найден", "✓ not found in leaks")),
-            Ok(n) => crate::tf!("⚠ найден в утечках {n} раз — смените", "⚠ found in leaks {n} times — change it"),
-            Err(e) => crate::tf!("не проверить: {e}", "couldn't check: {e}"),
+            Ok(n) => crate::tf!("⚠ найден в утечках {n} раз — смените", "⚠ found in leaks {n} times — change it" => "⚠ 漏えいが {n} 件見つかりました。変更してください"),
+            Err(e) => crate::tf!("не проверить: {e}", "couldn't check: {e}" => "確認できませんでした: {e}"),
         };
         if let Ok(mut l) = leaks.lock() {
             l.insert(record, text);
@@ -679,9 +679,9 @@ fn password_tools(ui: &mut Ui, shell: &mut Shell) {
                         for (origin, username, password) in list {
                             shell.save_login(Login { origin, username, password, updated_ms: now_ms() });
                         }
-                        crate::tf!("Импортировано паролей: {n}", "Passwords imported: {n}")
+                        crate::tf!("Импортировано паролей: {n}", "Passwords imported: {n}" => "読み込んだパスワード: {n} 件")
                     }
-                    Err(e) => crate::tf!("Не импортировать: {e}", "Import failed: {e}"),
+                    Err(e) => crate::tf!("Не импортировать: {e}", "Import failed: {e}" => "読み込めませんでした: {e}"),
                 };
                 shell.toast(&msg);
             }
@@ -696,9 +696,9 @@ fn password_tools(ui: &mut Ui, shell: &mut Shell) {
                             }
                         }
                         shell.update_page_data();
-                        crate::tf!("Импортировано закладок: {n}", "Bookmarks imported: {n}")
+                        crate::tf!("Импортировано закладок: {n}", "Bookmarks imported: {n}" => "読み込んだブックマーク: {n} 件")
                     }
-                    Err(e) => crate::tf!("Не открыть файл: {e}", "Can't open file: {e}"),
+                    Err(e) => crate::tf!("Не открыть файл: {e}", "Can't open file: {e}" => "ファイルを開けません: {e}"),
                 };
                 shell.toast(&msg);
             }
@@ -710,8 +710,8 @@ fn password_tools(ui: &mut Ui, shell: &mut Shell) {
                 let path = dir.join("obsos-bookmarks.html");
                 let _ = std::fs::create_dir_all(&dir);
                 let msg = match std::fs::write(&path, crate::tools::bookmarks_html(&items)) {
-                    Ok(()) => crate::tf!("Закладки: {}", "Bookmarks: {}", path.display()),
-                    Err(e) => crate::tf!("Не записать: {e}", "Can't write: {e}"),
+                    Ok(()) => crate::tf!("Закладки: {}", "Bookmarks: {}" => "ブックマーク: {}", path.display()),
+                    Err(e) => crate::tf!("Не записать: {e}", "Can't write: {e}" => "書き込めません: {e}"),
                 };
                 shell.toast(&msg);
             }
@@ -720,8 +720,8 @@ fn password_tools(ui: &mut Ui, shell: &mut Shell) {
                 let path = dir.join("obsos-passwords.csv");
                 let _ = std::fs::create_dir_all(&dir);
                 let msg = match std::fs::write(&path, crate::tools::passwords_csv(&items)) {
-                    Ok(()) => crate::tf!("Пароли: {} — удалите файл после переноса", "Passwords: {} — delete the file after moving them", path.display()),
-                    Err(e) => crate::tf!("Не записать: {e}", "Can't write: {e}"),
+                    Ok(()) => crate::tf!("Пароли: {} — удалите файл после переноса", "Passwords: {} — delete the file after moving them" => "パスワード: {} ― 移し終えたら、このファイルを削除してください", path.display()),
+                    Err(e) => crate::tf!("Не записать: {e}", "Can't write: {e}" => "書き込めません: {e}"),
                 };
                 shell.toast(&msg);
             }
@@ -754,7 +754,7 @@ fn sync_panel(ui: &mut Ui, shell: &mut Shell, actions: &mut Vec<Action>) {
     let active = shell.account();
     match &active {
         Some(a) => {
-            ui.label(RichText::new(crate::tf!("Включена: {} · {}", "On: {} · {}", a.provider.title(), a.repo)).strong());
+            ui.label(RichText::new(crate::tf!("Включена: {} · {}", "On: {} · {}" => "オン: {} · {}", a.provider.title(), a.repo)).strong());
         }
         None => {
             ui.label(t("Синхронизация выключена. Выберите, где хранить закладки, историю, оформление и пароли:", "Sync is off. Choose where to keep bookmarks, history, appearance and passwords:"));
@@ -877,7 +877,7 @@ fn sync_panel(ui: &mut Ui, shell: &mut Shell, actions: &mut Vec<Action>) {
         }
     });
     if let Some(flow) = &shell.sync.flow {
-        ui.label(RichText::new(crate::tf!("Код: {} — введите его на {}", "Code: {} — enter it at {}", flow.code.user_code, flow.code.verification_uri)).strong());
+        ui.label(RichText::new(crate::tf!("Код: {} — введите его на {}", "Code: {} — enter it at {}" => "コード: {} ― {} で入力してください", flow.code.user_code, flow.code.verification_uri)).strong());
     }
     ui.separator();
     ui.label(RichText::new(t("Пароль синхронизации паролей", "Passphrase for syncing passwords")).strong());
@@ -893,14 +893,14 @@ fn sync_panel(ui: &mut Ui, shell: &mut Shell, actions: &mut Vec<Action>) {
             shell.set_sync_password();
         }
     });
-    ui.label(RichText::new(crate::tf!("Это устройство: {} ({})", "This device: {} ({})", shell.profile.settings.device_name, shell.profile.settings.device)).small());
+    ui.label(RichText::new(crate::tf!("Это устройство: {} ({})", "This device: {} ({})" => "この端末: {} ({})", shell.profile.settings.device_name, shell.profile.settings.device)).small());
 }
 
 fn scripts(ui: &mut Ui, shell: &mut Shell) {
     let dir = shell.profile.dir.join("userscripts");
     ui.label(RichText::new(crate::tf!(
         "У Servo нет расширений. Вместо них OBSOS подключает к каждой странице ваши скрипты (*.js) и стили (*.css) из папки {} — изменения действуют на новых вкладках.",
-        "Servo has no extensions. Instead, OBSOS adds your scripts (*.js) and styles (*.css) from {} to every page; changes apply to new tabs.",
+        "Servo has no extensions. Instead, OBSOS adds your scripts (*.js) and styles (*.css) from {} to every page; changes apply to new tabs." => "Servoには拡張機能がありません。代わりに、{} にあるスクリプト(*.js)とスタイル(*.css)をすべてのページに加えます。変更は新しいタブから反映されます。",
         dir.display()
     )).small());
     let mut files: Vec<std::path::PathBuf> = std::fs::read_dir(&dir).map(|r| r.flatten().map(|e| e.path()).collect()).unwrap_or_default();
@@ -964,21 +964,21 @@ pub(crate) fn download_status(item: &crate::downloads::Item) -> String {
                 parts.push(format!("{:.0}%", f * 100.0));
             }
             parts.push(match item.total {
-                Some(t) => crate::tf!("{} из {}", "{} of {}", human_size(item.got), human_size(t)),
+                Some(t) => crate::tf!("{} из {}", "{} of {}" => "{} / {}", human_size(item.got), human_size(t)),
                 None => human_size(item.got),
             });
             if item.rate > 0.0 {
-                parts.push(crate::tf!("{}/с", "{}/s", human_size(item.rate as u64)));
+                parts.push(crate::tf!("{}/с", "{}/s" => "{}/秒", human_size(item.rate as u64)));
             }
             if let Some(eta) = item.eta() {
-                parts.push(crate::tf!("ещё {}", "{} left", human_time(eta)));
+                parts.push(crate::tf!("ещё {}", "{} left" => "残り {}", human_time(eta)));
             }
             parts.join(" · ")
         }
         State::Asking => String::from(t("куда сохранить?", "where to save?")),
         State::Probing | State::Page => String::from(t("проверка ссылки…", "checking link…")),
-        State::Done(_) => crate::tf!("готово · {}", "done · {}", human_size(item.got)),
-        State::Failed(e) => crate::tf!("ошибка: {e}", "error: {e}"),
+        State::Done(_) => crate::tf!("готово · {}", "done · {}" => "完了 · {}", human_size(item.got)),
+        State::Failed(e) => crate::tf!("ошибка: {e}", "error: {e}" => "エラー: {e}"),
         State::Cancelled => String::from(t("отменено", "canceled")),
     }
 }
@@ -1110,7 +1110,7 @@ fn profiles(ui: &mut Ui, shell: &mut Shell) {
     }
     for name in crate::profile::Profile::list() {
         ui.horizontal_wrapped(|ui| {
-            ui.label(if name == shell.profile.name { crate::tf!("● {name} (открыт)", "● {name} (open)") } else { name.clone() });
+            ui.label(if name == shell.profile.name { crate::tf!("● {name} (открыт)", "● {name} (open)" => "● {name}(使用中)") } else { name.clone() });
             if name != shell.profile.name && ui.small_button(t("открыть", "open")).clicked() {
                 crate::window::new_window(&["--profile", &name]);
             }
@@ -1222,7 +1222,7 @@ fn modal(ctx: &egui::Context, shell: &mut Shell, page: Rect, p: &Palette, action
         Modal::Auth { request, host, mut user, mut pass, mut remember } => {
             let mut done: Option<bool> = None;
             window(t("Вход на сайт", "Sign in")).show(ctx, |ui| {
-                ui.label(crate::tf!("Сайт {host} просит имя и пароль.", "{host} is asking for a username and password."));
+                ui.label(crate::tf!("Сайт {host} просит имя и пароль.", "{host} is asking for a username and password." => "{host} がユーザー名とパスワードを求めています。"));
                 ui.add(egui::TextEdit::singleline(&mut user).hint_text(t("имя", "username")).desired_width(300.0));
                 let r = ui.add(egui::TextEdit::singleline(&mut pass).password(true).hint_text(t("пароль", "password")).desired_width(300.0));
                 if r.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter)) {
@@ -1456,7 +1456,7 @@ fn modal(ctx: &egui::Context, shell: &mut Shell, page: Rect, p: &Palette, action
                 } else {
                     ui.label(crate::tf!(
                         "Вернуть закладки, историю, оформление и пароли к состоянию точки {point}? Изменения после неё уйдут на все устройства как новые — сама история площадки не переписывается, к нынешнему состоянию можно вернуться откатом к более поздней точке.",
-                        "Restore bookmarks, history, appearance and passwords to point {point}? Later changes will reach all devices as new ones. The storage history isn't rewritten: roll back to a later point to return to the current state."
+                        "Restore bookmarks, history, appearance and passwords to point {point}? Later changes will reach all devices as new ones. The storage history isn't rewritten: roll back to a later point to return to the current state." => "ブックマーク、履歴、外観、パスワードを復元ポイント {point} に戻しますか? 戻した内容は、新しい変更としてすべての端末に届きます。保存先の履歴は書き換えないので、後の復元ポイントを選べば今の状態に戻せます。"
                     ));
                 }
                 ui.horizontal(|ui| {

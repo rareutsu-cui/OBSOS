@@ -100,6 +100,8 @@ fn day_time(ms: u64) -> (String, String) {
         String::from(crate::i18n::t("Сегодня", "Today"))
     } else if day_number + 1 == today {
         String::from(crate::i18n::t("Вчера", "Yesterday"))
+    } else if crate::i18n::ja() {
+        format!("{y}年{mo}月{d}日")
     } else if crate::i18n::en() {
         format!("{} {d}, {y}", MONTHS_EN.get((mo as usize).wrapping_sub(1)).copied().unwrap_or(""))
     } else {
@@ -144,21 +146,21 @@ impl Shell {
                         let (state, status) = match &d.state {
                             State::Running => {
                                 let mut parts = vec![match d.total {
-                                    Some(t) => crate::tf!("{} из {}", "{} of {}", human_size(d.got), human_size(t)),
+                                    Some(t) => crate::tf!("{} из {}", "{} of {}" => "{} / {}", human_size(d.got), human_size(t)),
                                     None => human_size(d.got),
                                 }];
                                 if d.rate > 0.0 {
-                                    parts.push(crate::tf!("{}/с", "{}/s", human_size(d.rate as u64)));
+                                    parts.push(crate::tf!("{}/с", "{}/s" => "{}/秒", human_size(d.rate as u64)));
                                 }
                                 if let Some(eta) = d.eta() {
-                                    parts.push(crate::tf!("ещё {}", "{} left", human_time(eta)));
+                                    parts.push(crate::tf!("ещё {}", "{} left" => "残り {}", human_time(eta)));
                                 }
                                 ("run", parts.join(" · "))
                             }
                             State::Asking => ("run", String::from(crate::i18n::t("куда сохранить?", "where to save?"))),
                             State::Probing | State::Page => ("run", String::from(crate::i18n::t("проверка ссылки…", "checking link…"))),
-                            State::Done(path) => ("done", crate::tf!("готово · {} · {}", "done · {} · {}", human_size(d.got), path.display())),
-                            State::Failed(e) => ("fail", crate::tf!("ошибка: {e}", "error: {e}")),
+                            State::Done(path) => ("done", crate::tf!("готово · {} · {}", "done · {} · {}" => "完了 · {} · {}", human_size(d.got), path.display())),
+                            State::Failed(e) => ("fail", crate::tf!("ошибка: {e}", "error: {e}" => "エラー: {e}")),
                             State::Cancelled => ("fail", String::from(crate::i18n::t("отменено", "cancelled"))),
                         };
                         obj(vec![("id", n(d.id)), ("title", s(&d.name)), ("url", s(&d.url)), ("state", s(state)), ("status", s(status)), ("percent", n(percent))])
@@ -196,7 +198,7 @@ impl Shell {
         let filters = if self.webui.filters_note.is_empty() {
             crate::tf!(
                 "EasyList, EasyPrivacy, RuAdList: правил {rules} · заблокировано за сеанс: {blocked}",
-                "EasyList, EasyPrivacy, RuAdList: {rules} rules · blocked this session: {blocked}"
+                "EasyList, EasyPrivacy, RuAdList: {rules} rules · blocked this session: {blocked}" => "EasyList、EasyPrivacy、RuAdList: ルール {rules} 件 · 今回の起動でブロック: {blocked} 件"
             )
         } else {
             self.webui.filters_note.clone()
@@ -274,8 +276,8 @@ impl Shell {
         if let Some(result) = done {
             self.tools.filters_busy = false;
             let note = match result {
-                Ok(text) => crate::tf!("Списки обновлены: {} доменов", "Lists updated: {} domains", self.delegate.blocker.borrow_mut().store_filters(&text)),
-                Err(e) => crate::tf!("Списки не скачались: {e}", "Couldn't download the lists: {e}"),
+                Ok(text) => crate::tf!("Списки обновлены: {} доменов", "Lists updated: {} domains" => "一覧を更新しました: {} ドメイン", self.delegate.blocker.borrow_mut().store_filters(&text)),
+                Err(e) => crate::tf!("Списки не скачались: {e}", "Couldn't download the lists: {e}" => "一覧を取得できませんでした: {e}"),
             };
             self.webui.filters_note = note.clone();
             self.toast(note);
@@ -363,7 +365,7 @@ impl Shell {
                 shared = Some(("search", s.search.id().to_string()));
             }
             "language" => {
-                if matches!(value, "auto" | "ru" | "en") {
+                if matches!(value, "auto" | "ru" | "en" | "ja") {
                     s.language = value.to_string();
                     crate::i18n::apply(value);
                 }
@@ -464,11 +466,11 @@ impl Shell {
                 self.profile.save_look(&look);
                 self.profile.settings.look = look;
                 self.profile.save_settings();
-                self.toast(crate::tf!("Тема «{}» сохранена", "Theme “{}” saved", look_name(arg.trim())));
+                self.toast(crate::tf!("Тема «{}» сохранена", "Theme “{}” saved" => "テーマ「{}」を保存しました", look_name(arg.trim())));
             }
             "delete_look" if self.profile.settings.looks.len() > 1 => {
                 self.profile.delete_look(arg);
-                self.toast(crate::tf!("Тема «{}» удалена", "Theme “{}” deleted", look_name(arg)));
+                self.toast(crate::tf!("Тема «{}» удалена", "Theme “{}” deleted" => "テーマ「{}」を削除しました", look_name(arg)));
             }
             "search" => self.webui.history_query = arg.to_string(),
             "update_filters" => self.update_filters(),

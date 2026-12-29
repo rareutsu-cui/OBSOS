@@ -5,10 +5,12 @@ on:
   push:
     branches: [ja]
     paths: ["docker/wine/**", "installer/**", ".github/workflows/wine.yml"]
-  workflow_run:
-    workflows: ["Windows build"]
-    types: [completed]
-  workflow_dispatch:
+  # Windows版のビルドが終わると windows.yml から呼ばれる
+  workflow_call:
+    inputs:
+      run_id:
+        type: string
+        required: true
 
 permissions:
   contents: read
@@ -16,7 +18,6 @@ permissions:
 
 jobs:
   check:
-    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     env:
@@ -24,11 +25,12 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ja
+          ref: ${{ github.sha }}
 
       - name: Get the latest Windows build
         run: |
-          id=$(gh run list -R "$GITHUB_REPOSITORY" -w windows.yml -b ja -s success -L 1 --json databaseId -q '.[0].databaseId')
+          id="${{ inputs.run_id }}"
+          [ -n "$id" ] || id=$(gh run list -R "$GITHUB_REPOSITORY" -w windows.yml -b ja -s success -L 1 --json databaseId -q '.[0].databaseId')
           echo "Windows build run: $id"
           gh run download "$id" -R "$GITHUB_REPOSITORY" -n OBSOS-ja-windows-x64 -D dl
           find dl -name obsos.exe
@@ -37,7 +39,7 @@ jobs:
         run: |
           sudo apt-get update -q && sudo apt-get install -y -q nsis imagemagick
           v=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)
-          sh installer/build.sh "$(dirname "$(find dl -name obsos.exe)")" "$v-ja.0" setup/OBSOS-ja-setup.exe
+          sh installer/build.sh "$(dirname "$(find dl -name obsos.exe)")" "$v-ja.001" setup/OBSOS-ja-setup.exe
 
       - uses: actions/upload-artifact@v4
         with:

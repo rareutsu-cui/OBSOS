@@ -43,18 +43,18 @@ struct Target {
 }
 
 fn parse_target(url: &str) -> Result<Target, String> {
-    let (scheme, rest) = url.split_once("://").ok_or_else(|| crate::tf!("адрес без схемы: {url}", "address without a scheme: {url}"))?;
+    let (scheme, rest) = url.split_once("://").ok_or_else(|| crate::tf!("адрес без схемы: {url}", "address without a scheme: {url}" => "アドレスに方式(https:など)がありません: {url}"))?;
     let tls = match scheme {
         "https" => true,
         "http" => false,
-        _ => return Err(crate::tf!("схема {scheme} не поддерживается", "scheme {scheme} is not supported")),
+        _ => return Err(crate::tf!("схема {scheme} не поддерживается", "scheme {scheme} is not supported" => "{scheme} 方式には対応していません")),
     };
     let (authority, path) = match rest.find('/') {
         Some(i) => (&rest[..i], &rest[i..]),
         None => (rest, "/"),
     };
     let (host, port) = match authority.rsplit_once(':') {
-        Some((h, p)) if !h.contains(']') || h.ends_with(']') => (h, p.parse().map_err(|_| crate::tf!("порт: {p}", "port: {p}"))?),
+        Some((h, p)) if !h.contains(']') || h.ends_with(']') => (h, p.parse().map_err(|_| crate::tf!("порт: {p}", "port: {p}" => "ポート: {p}"))?),
         _ => (authority, if tls { 443 } else { 80 }),
     };
     Ok(Target { tls, host: host.trim_matches(|c| c == '[' || c == ']').to_string(), port, path: path.to_string() })
@@ -76,7 +76,7 @@ fn connect(target: &Target) -> Result<TcpStream, String> {
             Err(e) => last = format!("{addr}: {e}"),
         }
     }
-    Err(crate::tf!("соединение с {}: {last}", "connection to {}: {last}", target.host))
+    Err(crate::tf!("соединение с {}: {last}", "connection to {}: {last}" => "{} への接続: {last}", target.host))
 }
 
 /// Прочитать всё до закрытия. TLS-сервер, закрывший соединение без
@@ -90,7 +90,7 @@ fn read_all(stream: &mut dyn Read) -> Result<Vec<u8>, String> {
             Ok(n) => out.extend_from_slice(&buf[..n]),
             Err(e) if e.kind() == std::io::ErrorKind::UnexpectedEof && !out.is_empty() => break,
             Err(e) if e.kind() == std::io::ErrorKind::Interrupted => continue,
-            Err(e) => return Err(crate::tf!("чтение ответа: {e}", "reading response: {e}")),
+            Err(e) => return Err(crate::tf!("чтение ответа: {e}", "reading response: {e}" => "応答の読み取り: {e}")),
         }
         if out.len() > 64 * 1024 * 1024 {
             return Err(t("ответ больше 64 МиБ", "response larger than 64 MiB").to_string());
@@ -122,7 +122,7 @@ fn parse_response(raw: &[u8]) -> Result<Response, String> {
     let head = String::from_utf8_lossy(&raw[..head_end]);
     let mut lines = head.split("\r\n");
     let status_line = lines.next().unwrap_or("");
-    let status: u16 = status_line.split_whitespace().nth(1).and_then(|s| s.parse().ok()).ok_or_else(|| crate::tf!("строка статуса: {status_line}", "status line: {status_line}"))?;
+    let status: u16 = status_line.split_whitespace().nth(1).and_then(|s| s.parse().ok()).ok_or_else(|| crate::tf!("строка статуса: {status_line}", "status line: {status_line}" => "ステータス行: {status_line}"))?;
     let headers: Vec<(String, String)> = lines
         .filter_map(|l| l.split_once(':').map(|(k, v)| (k.trim().to_string(), v.trim().to_string())))
         .collect();
@@ -155,14 +155,14 @@ fn once(request: &Request) -> Result<Response, String> {
     head.push_str("\r\n");
     let tcp = connect(&target)?;
     let raw = if target.tls {
-        let name = rustls::pki_types::ServerName::try_from(target.host.clone()).map_err(|e| crate::tf!("имя сервера: {e}", "server name: {e}"))?;
+        let name = rustls::pki_types::ServerName::try_from(target.host.clone()).map_err(|e| crate::tf!("имя сервера: {e}", "server name: {e}" => "サーバー名: {e}"))?;
         let conn = rustls::ClientConnection::new(tls_config(), name).map_err(|e| format!("TLS: {e}"))?;
         let mut stream = rustls::StreamOwned::new(conn, tcp);
         stream.write_all(head.as_bytes()).and_then(|_| stream.write_all(&request.body)).and_then(|_| stream.flush()).map_err(|e| format!("TLS {}: {e}", target.host))?;
         read_all(&mut stream)?
     } else {
         let mut stream = tcp;
-        stream.write_all(head.as_bytes()).and_then(|_| stream.write_all(&request.body)).map_err(|e| crate::tf!("отправка: {e}", "sending: {e}"))?;
+        stream.write_all(head.as_bytes()).and_then(|_| stream.write_all(&request.body)).map_err(|e| crate::tf!("отправка: {e}", "sending: {e}" => "送信: {e}"))?;
         read_all(&mut stream)?
     };
     parse_response(&raw)
@@ -300,7 +300,7 @@ impl Opened {
                 };
                 if let Err(e) = out.write_all(piece) {
                     drop(out);
-                    return fail(crate::tf!("запись: {e}", "writing: {e}"));
+                    return fail(crate::tf!("запись: {e}", "writing: {e}" => "書き込み: {e}"));
                 }
                 hasher.update(piece);
                 got += piece.len() as u64;
@@ -326,7 +326,7 @@ impl Opened {
             if n == 0 {
                 if chunked || total.is_some_and(|t| got < t) {
                     drop(out);
-                    return fail(crate::tf!("соединение оборвалось на {got} байт", "connection dropped after {got} bytes"));
+                    return fail(crate::tf!("соединение оборвалось на {got} байт", "connection dropped after {got} bytes" => "{got} バイトで接続が切れました"));
                 }
                 break;
             }
@@ -334,7 +334,7 @@ impl Opened {
         }
         if let Err(e) = out.flush() {
             drop(out);
-            return fail(crate::tf!("запись: {e}", "writing: {e}"));
+            return fail(crate::tf!("запись: {e}", "writing: {e}" => "書き込み: {e}"));
         }
         progress(got, Some(got));
         let hex: String = hasher.finalize().iter().map(|b| format!("{b:02x}")).collect();
@@ -367,14 +367,14 @@ pub fn open(url: &str, cookie: Option<&str>, referer: Option<&str>) -> Result<Op
         head.push_str("\r\n");
         let tcp = connect(&target)?;
         let mut stream: Box<dyn Read + Send> = if target.tls {
-            let name = rustls::pki_types::ServerName::try_from(target.host.clone()).map_err(|e| crate::tf!("имя сервера: {e}", "server name: {e}"))?;
+            let name = rustls::pki_types::ServerName::try_from(target.host.clone()).map_err(|e| crate::tf!("имя сервера: {e}", "server name: {e}" => "サーバー名: {e}"))?;
             let conn = rustls::ClientConnection::new(tls_config(), name).map_err(|e| format!("TLS: {e}"))?;
             let mut s = rustls::StreamOwned::new(conn, tcp);
             s.write_all(head.as_bytes()).and_then(|_| s.flush()).map_err(|e| format!("TLS {}: {e}", target.host))?;
             Box::new(s)
         } else {
             let mut s = tcp;
-            s.write_all(head.as_bytes()).map_err(|e| crate::tf!("отправка: {e}", "sending: {e}"))?;
+            s.write_all(head.as_bytes()).map_err(|e| crate::tf!("отправка: {e}", "sending: {e}" => "送信: {e}"))?;
             Box::new(s)
         };
         let mut raw = Vec::new();
@@ -414,7 +414,7 @@ fn read_some(stream: &mut dyn Read, buf: &mut [u8]) -> Result<usize, String> {
             Ok(n) => return Ok(n),
             Err(e) if e.kind() == std::io::ErrorKind::Interrupted => continue,
             Err(e) if e.kind() == std::io::ErrorKind::UnexpectedEof => return Ok(0),
-            Err(e) => return Err(crate::tf!("чтение: {e}", "reading: {e}")),
+            Err(e) => return Err(crate::tf!("чтение: {e}", "reading: {e}" => "読み取り: {e}")),
         }
     }
 }

@@ -156,7 +156,7 @@ impl Downloads {
             let opened = crate::net::open(&request.url, request.cookie.as_deref(), request.referer.as_deref());
             match opened {
                 Ok(o) if (200..300).contains(&o.status) => run(items, id, o, request.name, ask, dir, rx, cancel),
-                Ok(o) => finish(&items, id, State::Failed(crate::tf!("сервер ответил {}", "server returned {}", o.status))),
+                Ok(o) => finish(&items, id, State::Failed(crate::tf!("сервер ответил {}", "server returned {}" => "サーバーの応答: {}", o.status))),
                 Err(e) => finish(&items, id, State::Failed(e)),
             }
         });
@@ -414,7 +414,7 @@ fn run(
                 }
                 finish(&items, id, State::Done(path))
             }
-            Err(e) => finish(&items, id, State::Failed(crate::tf!("переименование: {e}", "rename: {e}"))),
+            Err(e) => finish(&items, id, State::Failed(crate::tf!("переименование: {e}", "rename: {e}" => "名前の変更: {e}"))),
         },
         Err(_) if cancel.load(Ordering::Relaxed) => finish(&items, id, State::Cancelled),
         Err(e) => finish(&items, id, State::Failed(e)),
@@ -474,11 +474,11 @@ pub fn human_size(bytes: u64) -> String {
 
 pub fn human_time(secs: u64) -> String {
     if secs < 60 {
-        crate::tf!("{secs} с", "{secs} s")
+        crate::tf!("{secs} с", "{secs} s" => "{secs} 秒")
     } else if secs < 3600 {
-        crate::tf!("{} мин {} с", "{} min {} s", secs / 60, secs % 60)
+        crate::tf!("{} мин {} с", "{} min {} s" => "{} 分 {} 秒", secs / 60, secs % 60)
     } else {
-        crate::tf!("{} ч {} мин", "{} h {} min", secs / 3600, secs % 3600 / 60)
+        crate::tf!("{} ч {} мин", "{} h {} min" => "{} 時間 {} 分", secs / 3600, secs % 3600 / 60)
     }
 }
 

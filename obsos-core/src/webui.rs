@@ -191,7 +191,7 @@ var PANES = {
     var L = S.look;
     return [
       // Язык: подписи страницы берутся при загрузке — после смены перезагрузить.
-      card(row(T('Язык','Language'), null, seg([['auto',T('Как в системе','System')],['ru','Русский'],['en','English']], S.language, function(v){ set('language', v); setTimeout(function(){ location.reload(); }, 300); }))),
+      card(row(T('Язык','Language'), null, seg([['auto',T('Как в системе','System')],['ja','日本語'],['ru','Русский'],['en','English']], S.language, function(v){ set('language', v); setTimeout(function(){ location.reload(); }, 300); }))),
       h('h2', {}, T('Положение вкладок','Tab position')),
       card(h('div', {class:'cards'}, [['left',T('Слева','Left')],['top',T('Сверху','Top')],['right',T('Справа','Right')],['bottom',T('Снизу','Bottom')]].map(function(p){
         return h('div', {class: 'pick' + (L.tabs === p[0] ? ' on' : ''), onclick: function(){ set('tabs', p[0]); }}, miniature(p[0]), p[1]); })),
@@ -394,10 +394,24 @@ fn document(title: &str, token: &str, script: &str, theme_css: &str) -> String {
     browser_sync::json::write_str(token, &mut quoted);
     // Язык нужен сценарию до первой отрисовки — вписывается при выдаче страницы.
     let lang = crate::i18n::code();
+    let mut words = String::from("{");
+    if crate::i18n::ja() {
+        for (i, (en, ja)) in crate::i18n::dictionary().iter().enumerate() {
+            if i > 0 {
+                words.push(',');
+            }
+            browser_sync::json::write_str(en, &mut words);
+            words.push(':');
+            browser_sync::json::write_str(ja, &mut words);
+        }
+    }
+    words.push('}');
+    // `</script>` や `<!--` に見える並びを、スクリプトの中に残さない。
+    let words = words.replace('<', "\\u003c");
     format!(
         "<!doctype html><html lang=\"{lang}\"><head><meta charset=\"utf-8\"><title>{title}</title><style>{CSS}{theme_css}</style></head>\
-<body><div class=\"app\" id=\"app\"></div><script>(function(){{var TOKEN={quoted}, LANG='{lang}';\n\
-function T(ru,en){{return LANG==='en'?en:ru;}}\n{script}\n{COMMON_JS}}})();</script></body></html>"
+<body><div class=\"app\" id=\"app\"></div><script>(function(){{var TOKEN={quoted}, LANG='{lang}', JA={words};\n\
+function T(ru,en){{return LANG==='ru'?ru:(JA[en]||en);}}\n{script}\n{COMMON_JS}}})();</script></body></html>"
     )
 }
 

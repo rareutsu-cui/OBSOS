@@ -129,9 +129,9 @@ fn check() -> Result<Option<State>, String> {
         .header("Accept", "application/vnd.github+json");
     let response = crate::net::Client.send(&request)?;
     if response.status != 200 {
-        return Err(crate::tf!("GitHub ответил {}", "GitHub returned {}", response.status));
+        return Err(crate::tf!("GitHub ответил {}", "GitHub returned {}" => "GitHubの応答: {}", response.status));
     }
-    let release = json::parse(&String::from_utf8_lossy(&response.body)).map_err(|e| crate::tf!("ответ GitHub: {e:?}", "GitHub response: {e:?}"))?;
+    let release = json::parse(&String::from_utf8_lossy(&response.body)).map_err(|e| crate::tf!("ответ GitHub: {e:?}", "GitHub response: {e:?}" => "GitHubの応答: {e:?}"))?;
     let tag = release.str_field("tag_name").ok_or(t("нет tag_name", "no tag_name"))?;
     // OBSOS_UPDATE_CURRENT — выдать себя за другую версию (проверка обновления).
     let current = std::env::var("OBSOS_UPDATE_CURRENT").unwrap_or_else(|_| env!("CARGO_PKG_VERSION").to_string());
@@ -146,7 +146,7 @@ fn check() -> Result<Option<State>, String> {
         Some(Value::Arr(items)) => items.clone(),
         _ => Vec::new(),
     };
-    let asset = assets.iter().find(|a| a.str_field("name") == Some(want.as_str())).ok_or(crate::tf!("в релизе нет {want}", "release has no {want}"))?;
+    let asset = assets.iter().find(|a| a.str_field("name") == Some(want.as_str())).ok_or(crate::tf!("в релизе нет {want}", "release has no {want}" => "リリースに {want} がありません"))?;
     let url = asset.str_field("browser_download_url").ok_or(t("нет адреса загрузки", "no download URL"))?;
     if !url.starts_with(&format!("https://github.com/{REPO}/releases/download/")) {
         return Err(t("адрес загрузки не из релизов репозитория", "download URL is not from the repository releases").to_string());
@@ -186,7 +186,7 @@ fn download_and_install(dir: &Path, version: &str, url: &str, sha256: &str) -> R
     let zip = work.join("update.zip");
     let opened = crate::net::open(url, None, None)?;
     if opened.status != 200 {
-        return Err(crate::tf!("сервер ответил {}", "server returned {}", opened.status));
+        return Err(crate::tf!("сервер ответил {}", "server returned {}" => "サーバーの応答: {}", opened.status));
     }
     let cancel = AtomicBool::new(false);
     let v = version.to_string();
@@ -221,7 +221,7 @@ fn unzip(zip: &Path, into: &Path) -> Result<(), String> {
         .creation_flags(0x0800_0000) // CREATE_NO_WINDOW
         .status()
         .map_err(|e| format!("tar: {e}"))?;
-    if status.success() { Ok(()) } else { Err(crate::tf!("распаковка архива: {status}", "unpacking archive: {status}")) }
+    if status.success() { Ok(()) } else { Err(crate::tf!("распаковка архива: {status}", "unpacking archive: {status}" => "ファイルの展開: {status}")) }
 }
 
 #[cfg(not(windows))]

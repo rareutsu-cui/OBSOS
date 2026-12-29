@@ -20,6 +20,7 @@ on:
 
 permissions:
   contents: read
+  actions: read
 
 concurrency:
   group: windows-${{ github.ref }}
@@ -87,3 +88,9 @@ jobs:
           name: OBSOS-ja-windows-x64
           path: dist/
           if-no-files-found: error
+
+  install-check:
+    needs: build
+    uses: ./.github/workflows/wine.yml
+    with:
+      run_id: ${{ github.run_id }}

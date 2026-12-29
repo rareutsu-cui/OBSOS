@@ -379,7 +379,7 @@ impl Settings {
         }
         s.restore_session = flag("restore_session", s.restore_session);
         s.check_updates = flag("check_updates", s.check_updates);
-        if let Some(language) = v.str_field("language").filter(|l| matches!(*l, "auto" | "ru" | "en")) {
+        if let Some(language) = v.str_field("language").filter(|l| matches!(*l, "auto" | "ru" | "en" | "ja")) {
             s.language = language.to_string();
         }
         s.save_passwords = flag("save_passwords", s.save_passwords);

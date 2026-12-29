@@ -1,4 +1,7 @@
-//! Язык интерфейса: русский или английский.
+//! Язык интерфейса: русский, английский или японский.
+//!
+//! __ja__: 日本語は `ja.tsv`(英語 → 日本語)から引く。値を差し込む文は
+//! `tf!("ru", "en" => "日本語", …)` のように、その場に書く。訳がない文は英語。
 //!
 //! Обе версии строки стоят рядом в коде — без словарей и ключей:
 //!
@@ -7,37 +10,90 @@
 //! let text = tf!("Сайт {host} просит доступ к {what}.", "Site {host} wants access to {what}.");
 //! ```
 //!
-//! Настройка `language`: `auto` (как в системе), `ru`, `en`. Меняется на
+//! Настройка `language`: `auto` (как в системе), `ru`, `en`, `ja`. Меняется на
 //! ходу: оболочка рисуется заново каждый кадр, страницы `obsos://` — при
 //! следующей загрузке.
 
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::collections::HashMap;
+use std::sync::OnceLock;
+use std::sync::atomic::{AtomicU8, Ordering};
 
-static EN: AtomicBool = AtomicBool::new(false);
+const RU: u8 = 0;
+const EN: u8 = 1;
+const JA: u8 = 2;
 
-/// Сейчас английский.
-pub fn en() -> bool {
-    EN.load(Ordering::Relaxed)
+static LANG: AtomicU8 = AtomicU8::new(RU);
+
+/// 英語 → 日本語。
+pub fn dictionary() -> &'static HashMap<&'static str, &'static str> {
+    static DICTIONARY: OnceLock<HashMap<&'static str, &'static str>> = OnceLock::new();
+    DICTIONARY.get_or_init(|| include_str!("ja.tsv").lines().filter(|l| !l.starts_with('#')).filter_map(|l| l.split_once('\t')).collect())
 }
 
-/// `ru` или `en` — для `<html lang>` и скриптов страниц настроек.
+/// Сейчас японский.
+pub fn ja() -> bool {
+    LANG.load(Ordering::Relaxed) == JA
+}
+
+/// Не русский: английский или японский (для него английский — запасной).
+pub fn en() -> bool {
+    LANG.load(Ordering::Relaxed) != RU
+}
+
+/// `ru`, `en` или `ja` — для `<html lang>` и скриптов страниц настроек.
 pub fn code() -> &'static str {
-    if en() { "en" } else { "ru" }
+    match LANG.load(Ordering::Relaxed) {
+        JA => "ja",
+        EN => "en",
+        _ => "ru",
+    }
 }
 
 /// Строка на текущем языке.
 pub fn t(ru: &'static str, en: &'static str) -> &'static str {
-    if self::en() { en } else { ru }
+    match LANG.load(Ordering::Relaxed) {
+        JA => dictionary().get(en).copied().unwrap_or(en),
+        EN => en,
+        _ => ru,
+    }
 }
 
-/// Применить настройку `language` (`auto`, `ru`, `en`).
+/// То же для длинных текстов: японский стоит рядом, а не в `ja.tsv`.
+pub fn t3(ru: &'static str, en: &'static str, ja: &'static str) -> &'static str {
+    if self::ja() { ja } else { t(ru, en) }
+}
+
+/// Применить настройку `language` (`auto`, `ru`, `en`, `ja`).
 pub fn apply(setting: &str) {
-    let english = match setting {
-        "ru" => false,
-        "en" => true,
-        _ => !system_is_russian(),
+    let lang = match setting {
+        "ru" => RU,
+        "en" => EN,
+        "ja" => JA,
+        _ if system_is_japanese() => JA,
+        _ if system_is_russian() => RU,
+        _ => EN,
     };
-    EN.store(english, Ordering::Relaxed);
+    LANG.store(lang, Ordering::Relaxed);
+}
+
+/// システムの言語が日本語。
+fn system_is_japanese() -> bool {
+    #[cfg(windows)]
+    {
+        #[link(name = "kernel32")]
+        unsafe extern "system" {
+            fn GetUserDefaultUILanguage() -> u16;
+        }
+        // SAFETY: 引数のない読み取りだけの関数。0x11 は日本語。
+        (unsafe { GetUserDefaultUILanguage() } & 0x3ff) == 0x11
+    }
+    #[cfg(not(windows))]
+    {
+        ["LC_ALL", "LC_MESSAGES", "LANG"]
+            .iter()
+            .find_map(|v| std::env::var(v).ok().filter(|s| !s.is_empty()))
+            .is_some_and(|lang| lang.starts_with("ja"))
+    }
 }
 
 /// Язык системы — русский (или близкий, где русский понятнее английского).
@@ -69,6 +125,9 @@ fn system_is_russian() -> bool {
 /// Строка с подстановками на текущем языке: обе версии — литералы `format!`.
 #[macro_export]
 macro_rules! tf {
+    ($ru:literal, $en:literal => $ja:literal $(, $($arg:tt)*)?) => {
+        if $crate::i18n::ja() { format!($ja $(, $($arg)*)?) } else { $crate::tf!($ru, $en $(, $($arg)*)?) }
+    };
     ($ru:literal, $en:literal $(, $($arg:tt)*)?) => {
         if $crate::i18n::en() { format!($en $(, $($arg)*)?) } else { format!($ru $(, $($arg)*)?) }
     };
@@ -80,6 +139,13 @@ mod tests {
 
     // Язык не переключается: настройка общая на процесс, а другие тесты
     // (размеры в загрузках) ждут русский.
+    #[test]
+    fn japanese_dictionary_is_clean() {
+        let lines: Vec<&str> = include_str!("ja.tsv").lines().filter(|l| !l.starts_with('#')).collect();
+        assert_eq!(dictionary().len(), lines.len(), "同じ英語が2回あるか、タブのない行がある");
+        assert_eq!(dictionary().get("New tab"), Some(&"新しいタブ"));
+    }
+
     #[test]
     fn russian_by_default() {
         assert_eq!(t("Да", "Yes"), "Да");

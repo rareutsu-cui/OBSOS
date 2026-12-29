@@ -1484,7 +1484,7 @@ impl Shell {
                         // Кто занял экран и как выйти — чтобы страница не
                         // выдала себя за окно браузера.
                         let host = self.tabs[self.active].real_url.as_ref().and_then(|u| u.host_str()).unwrap_or(t("Страница", "This page")).to_string();
-                        self.toast(crate::tf!("{host} — на весь экран. Выход: Esc", "{host} is now full screen. Press Esc to exit"));
+                        self.toast(crate::tf!("{host} — на весь экран. Выход: Esc", "{host} is now full screen. Press Esc to exit" => "{host} を全画面で表示しています。Escで戻ります"));
                     } else if !on && self.page_fullscreen == Some(id) {
                         self.page_fullscreen = None;
                         set_fullscreen(false);
@@ -1802,9 +1802,9 @@ impl Shell {
                     self.toast(t("Chromium не установлен — поставьте пакет chromium в «Пакетах»", "Chromium is not installed — install the chromium package in Packages"));
                 } else {
                     match window::open_in_chromium(&url) {
-                        Ok(task) if task > 0 => self.toast(crate::tf!("Открываю в Chromium (задача {task})", "Opening in Chromium (task {task})")),
+                        Ok(task) if task > 0 => self.toast(crate::tf!("Открываю в Chromium (задача {task})", "Opening in Chromium (task {task})" => "外部ブラウザで開いています(タスク {task})")),
                         Ok(_) => self.toast(t("Открываю во внешнем браузере", "Opening in external browser")),
-                        Err(e) => self.toast(crate::tf!("Chromium не запустился: {e}", "Chromium failed to start: {e}")),
+                        Err(e) => self.toast(crate::tf!("Chromium не запустился: {e}", "Chromium failed to start: {e}" => "外部ブラウザを起動できませんでした: {e}")),
                     }
                 }
             }
@@ -2002,7 +2002,7 @@ impl Shell {
         let dir = self.delegate.downloads.dir.borrow().display().to_string();
         match window::platform().folder_dialog(window, t("Папка для загрузок", "Download folder"), &dir) {
             Ok(d) => self.dl.dialog = Some((DialogFor::Folder, d)),
-            Err(e) => self.toast(crate::tf!("Окно выбора папки не открылось: {e}", "Could not open the folder picker: {e}")),
+            Err(e) => self.toast(crate::tf!("Окно выбора папки не открылось: {e}", "Could not open the folder picker: {e}" => "フォルダーの選択画面を開けませんでした: {e}")),
         }
     }
 
@@ -2063,7 +2063,7 @@ impl Shell {
                     if ok {
                         // Открытый список загрузок говорит о том же сам.
                         if self.panel != Some(Panel::Downloads) && !self.chrome.popup_due() {
-                            self.toast(crate::tf!("Загружено: {name}", "Downloaded: {name}"));
+                            self.toast(crate::tf!("Загружено: {name}", "Downloaded: {name}" => "ダウンロードしました: {name}"));
                         }
                     }
                     changed = true;
@@ -2155,7 +2155,7 @@ impl Shell {
 
     pub fn rollback(&mut self, point: String) {
         if let Some(account) = self.account() {
-            self.sync.status = crate::tf!("Читаю точку {point}…", "Reading restore point {point}…");
+            self.sync.status = crate::tf!("Читаю точку {point}…", "Reading restore point {point}…" => "復元ポイント {point} を読み取り中…");
             self.syncer.send(Job::FetchPoint { account, point });
         }
     }
@@ -2169,7 +2169,7 @@ impl Shell {
     pub fn check_account(&mut self) {
         let account = self.sync.draft.clone();
         if let Err(e) = account.check() {
-            self.sync.status = crate::tf!("Не хватает: {e}", "Missing: {e}");
+            self.sync.status = crate::tf!("Не хватает: {e}", "Missing: {e}" => "未入力: {e}");
             return;
         }
         self.sync.status = t("Проверяю…", "Checking…").to_string();
@@ -2218,28 +2218,28 @@ impl Shell {
                                 self.profile.reload_logins(&key);
                             }
                             self.update_page_data();
-                            let point = report.point.as_ref().map(|p| crate::tf!(", точка {p}", ", restore point {p}")).unwrap_or_default();
+                            let point = report.point.as_ref().map(|p| crate::tf!(", точка {p}", ", restore point {p}" => "、復元ポイント {p}")).unwrap_or_default();
                             self.sync.last_report = crate::tf!(
                                 "↑ {} ↓ {} · устройств: {}{point}",
-                                "↑ {} ↓ {} · devices: {}{point}",
+                                "↑ {} ↓ {} · devices: {}{point}" => "↑ {} ↓ {} · 端末: {}{point}",
                                 report.pushed, report.pulled, report.devices
                             );
-                            self.sync.status = crate::tf!("Синхронизировано: {}", "Synced: {}", self.sync.last_report);
+                            self.sync.status = crate::tf!("Синхронизировано: {}", "Synced: {}" => "同期しました: {}", self.sync.last_report);
                             println!("browser: sync ok pushed {} pulled {} devices {}{point}", report.pushed, report.pulled, report.devices);
                             if report.point.is_some() {
-                                self.toast(crate::tf!("Точка синхронизации создана{point}", "Sync restore point created{point}"));
+                                self.toast(crate::tf!("Точка синхронизации создана{point}", "Sync restore point created{point}" => "復元ポイントを作りました{point}"));
                                 self.load_points();
                             }
                         }
                         Err(e) => {
-                            self.sync.status = crate::tf!("Ошибка: {e}", "Error: {e}");
+                            self.sync.status = crate::tf!("Ошибка: {e}", "Error: {e}" => "エラー: {e}");
                             println!("browser: sync failed: {e}");
                         }
                     }
                 }
                 Done::Points(result) => match result {
                     Ok(points) => self.sync.points = points,
-                    Err(e) => self.sync.status = crate::tf!("Точки: {e}", "Restore points: {e}"),
+                    Err(e) => self.sync.status = crate::tf!("Точки: {e}", "Restore points: {e}" => "復元ポイント: {e}"),
                 },
                 Done::Point(point, result) => match result {
                     Ok(then) => {
@@ -2251,19 +2251,19 @@ impl Shell {
                                     self.profile.reload_logins(&key);
                                 }
                                 self.update_page_data();
-                                self.sync.status = crate::tf!("Откат к {point}: возвращено {}, убрано {}", "Rolled back to {point}: {} restored, {} removed", r.restored, r.removed);
+                                self.sync.status = crate::tf!("Откат к {point}: возвращено {}, убрано {}", "Rolled back to {point}: {} restored, {} removed" => "{point} に戻しました: 復元 {} 件、削除 {} 件", r.restored, r.removed);
                                 println!("browser: rollback {point}: restored {} removed {}", r.restored, r.removed);
                                 self.sync_now(None);
                             }
-                            Err(e) => self.sync.status = crate::tf!("Откат: {e}", "Rollback: {e}"),
+                            Err(e) => self.sync.status = crate::tf!("Откат: {e}", "Rollback: {e}" => "復元: {e}"),
                         }
                     }
-                    Err(e) => self.sync.status = crate::tf!("Откат: {e}", "Rollback: {e}"),
+                    Err(e) => self.sync.status = crate::tf!("Откат: {e}", "Rollback: {e}" => "復元: {e}"),
                 },
                 Done::LoginStarted(result) => match result {
                     Ok(code) => {
                         let interval = Duration::from_secs(code.interval.max(1));
-                        self.sync.status = crate::tf!("Введите код {} на открывшейся странице", "Enter code {} on the page that opened", code.user_code);
+                        self.sync.status = crate::tf!("Введите код {} на открывшейся странице", "Enter code {} on the page that opened" => "開いたページでコード {} を入力してください", code.user_code);
                         if let Ok(url) = url::Url::parse(&code.verification_uri) {
                             self.new_tab(url, window);
                         }
@@ -2274,7 +2274,7 @@ impl Shell {
                             code,
                         });
                     }
-                    Err(e) => self.sync.status = crate::tf!("Вход: {e}", "Sign-in: {e}"),
+                    Err(e) => self.sync.status = crate::tf!("Вход: {e}", "Sign-in: {e}" => "ログイン: {e}"),
                 },
                 Done::LoginPolled(result) => match result {
                     Ok(oauth::Poll::Pending) => {}
@@ -2290,9 +2290,9 @@ impl Shell {
                     }
                     Ok(oauth::Poll::Failed(why)) => {
                         self.sync.flow = None;
-                        self.sync.status = crate::tf!("Вход не удался: {why}", "Sign-in failed: {why}");
+                        self.sync.status = crate::tf!("Вход не удался: {why}", "Sign-in failed: {why}" => "ログインできませんでした: {why}");
                     }
-                    Err(e) => self.sync.status = crate::tf!("Вход: {e}", "Sign-in: {e}"),
+                    Err(e) => self.sync.status = crate::tf!("Вход: {e}", "Sign-in: {e}" => "ログイン: {e}"),
                 },
                 Done::Checked(result) => match result {
                     Ok(()) => {
@@ -2309,7 +2309,7 @@ impl Shell {
                         println!("browser: sync account saved ({})", self.sync.draft.provider.title());
                         self.sync_now(None);
                     }
-                    Err(e) => self.sync.status = crate::tf!("Проверка: {e}", "Check: {e}"),
+                    Err(e) => self.sync.status = crate::tf!("Проверка: {e}", "Check: {e}" => "確認: {e}"),
                 },
             }
         }

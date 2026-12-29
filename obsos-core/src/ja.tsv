@@ -1,0 +1,485 @@
+# 画面の日本語訳: 英語<TAB>日本語。ない文は英語で出る。
+OBSOS — Browser	OBSOS ― ブラウザ
+OBSOS — Incognito	OBSOS ― シークレット
+The last launch with GPU acceleration failed — it has been turned off in Settings → Search and startup	前回、GPUを使った起動に失敗したため、「設定」→「検索と起動」でGPUの使用をオフにしました
+incognito	シークレット
++  New tab	+  新しいタブ
+Settings (Ctrl+,)	設定 (Ctrl+,)
+Tabs on top	タブを上に置く
+Tabs on the right	タブを右に置く
+Tabs on the left	タブを左に置く
+syncing…	同期中…
+synced	同期済み
+not synced	未同期
+New tab (Ctrl+T)	新しいタブ (Ctrl+T)
+New tab	新しいタブ
+Reload	再読み込み
+Duplicate	複製
+Close	閉じる
+Close other tabs	ほかのタブを閉じる
+Reopen closed tab	閉じたタブを開き直す
+  Tabs	  タブ
+New window	新しいウィンドウ
+New incognito window	新しいシークレットウィンドウ
+History	履歴
+Downloads	ダウンロード
+Bookmarks	ブックマーク
+Passwords	パスワード
+Tabs from other devices	ほかの端末のタブ
+Sync	同期
+Zoom	拡大・縮小
+Reset (Ctrl+0)	元の大きさに戻す (Ctrl+0)
+Tabs	タブ
+Find on page	ページ内を検索
+Reader mode	リーダー表示
+Full screen	全画面表示
+Open page in Chromium	このページを外部ブラウザで開く
+Developer tools	開発者ツール
+Scripts and styles	スクリプトとスタイル
+Profiles	プロファイル
+Settings	設定
+About	このソフトについて
+Exit	終了
+Back (Alt+←)	戻る (Alt+←)
+Forward (Alt+→)	進む (Alt+→)
+Reload (F5)	再読み込み (F5)
+Connection is secure (HTTPS)	安全な接続です (HTTPS)
+Connection is not secure (HTTP)	安全ではない接続です (HTTP)
+Bookmark (Ctrl+D)	ブックマークに追加 (Ctrl+D)
+Reader mode (F9)	リーダー表示 (F9)
+Fill saved password	保存したパスワードを入力
+Reset zoom	元の大きさに戻す
+Ad blocking is off (Settings)	広告ブロックはオフです(設定)
+Menu (Alt+F)	メニュー (Alt+F)
+Downloads (Ctrl+J)	ダウンロード (Ctrl+J)
+Open downloads folder	保存先のフォルダーを開く
+Close (Esc)	閉じる (Esc)
+No downloads yet	ダウンロードはまだありません
+Show in folder	フォルダーで表示
+Remove from list	一覧から消す
+Retry	やり直す
+Cancel	キャンセル
+All downloads	すべてのダウンロード
+<DOM element> (see the Elements tab)	<DOM要素>(「要素」タブで確認)
+Select an element in the page to inspect it (Ctrl+Shift+C)	ページ内の要素を選んで調べる (Ctrl+Shift+C)
+Elements	要素
+Console	コンソール
+Network	通信
+Sources	ソース
+Storage	ストレージ
+Performance	パフォーマンス
+Close (F12)	閉じる (F12)
+Dock to right	右に配置
+Dock to bottom	下に配置
+Reading document…	文書を読み取り中…
+Reading element…	要素を読み取り中…
+Styles	スタイル
+Computed	計算値
+Box model	ボックスモデル
+Attributes	属性
+delete	削除
+Delete the element from the document	この要素を文書から削除
+copy HTML	HTMLをコピー
+Element HTML copied	要素のHTMLをコピーしました
+property: value;  (applied when the field loses focus)	プロパティ: 値;  (欄から離れると反映)
+No rules from style sheets	スタイルシートのルールはありません
+Filter properties	プロパティを絞り込む
+attribute	属性
+value	値
+Add	追加
+Clear	消去
+Filter	絞り込み
+All levels	すべてのレベル
+Errors	エラー
+Warnings	警告
+Info	情報
+No messages	メッセージはありません
+JavaScript — Enter to run, Shift+Enter for a new line	JavaScript ― Enterで実行、Shift+Enterで改行
+All	すべて
+Doc	文書
+Img	画像
+Preserve log	ログを残す
+Filter URLs	URLを絞り込む
+Name	名前
+Method	メソッド
+Type	種類
+Time	時間
+Size	サイズ
+document	文書
+image	画像
+other	その他
+blocked	ブロック
+Headers	ヘッダー
+Response	応答
+cURL command copied	cURLコマンドをコピーしました
+copy URL	URLをコピー
+Request headers (as sent by Servo)	要求ヘッダー(Servoが送った内容)
+Repeated request by OBSOS (Servo does not expose the response to the page)	OBSOSによる再要求(Servoはページへの応答を公開しないため)
+Request again and show the response	もう一度要求して応答を表示
+The response can only be re-requested for GET over http(s).	応答を再要求できるのは、http(s)のGETだけです。
+Loading…	読み込み中…
+Reading list…	一覧を読み取り中…
+Find in text	テキスト内を検索
+copy all	すべてコピー
+refresh	更新
+No cookies for this page	このページのCookieはありません
+Value	値
+Domain and path	ドメインとパス
+Flags	フラグ
+click to copy the value	クリックで値をコピー
+key	キー
+Save	保存
+Clear all	すべて消去
+Empty	空です
+click to edit	クリックで編集
+Reading…	読み取り中…
+Resource loading	リソースの読み込み
+file	ファイル
+no addresses	アドレスが見つかりません
+response larger than 64 MiB	応答が64 MiBを超えています
+chunked: no end of size line	chunked: サイズ行の終わりがありません
+chunked: size	chunked: サイズが不正です
+chunked: truncated chunk	chunked: データが途中で切れています
+no response headers	応答ヘッダーがありません
+too many redirects	転送が多すぎます
+cancelled	中止しました
+server closed the connection before headers	サーバーがヘッダーを送る前に接続を閉じました
+response headers too long	応答ヘッダーが長すぎます
+status line	ステータス行が不正です
+redirect without a location	転送先が示されていません
+Welcome to OBSOS	OBSOSへようこそ
+https://en.wikipedia.org/	https://ja.wikipedia.org/
+Wikipedia	ウィキペディア
+Maps	地図
+<a href="obsos://about"><b>About</b><span>obsos://about</span></a>	<a href="obsos://about"><b>このソフトについて</b><span>obsos://about</span></a>
+About OBSOS	OBSOSについて
+File not found	ファイルが見つかりません
+<span class="small">Chromium isn't installed — you can add it as a package in “Packages”.</span>	<span class="small">Chromiumが入っていません。</span>
+unknown	不明
+Page crashed	ページが異常終了しました
+The site plays video through <b>Media Source Extensions</b> (streaming video: YouTube and the like). The Servo engine doesn't support this yet — regular and local videos play, streaming doesn't.	このサイトの動画は<b>Media Source Extensions</b>(YouTubeなどのストリーミング方式)を使っています。Servoエンジンはまだ対応していないため、再生できません。
+Servo can't display files of this type.	Servoはこの種類のファイルを表示できません。
+This page needs something the Servo engine doesn't have yet.	このページには、Servoエンジンがまだ対応していない機能が必要です。
+Not supported	未対応
+Page not found	ページが見つかりません
+Left	左
+Top	上
+Right	右
+Bottom	下
+OBSOS (Incognito)	OBSOS(シークレット)
+This page	このページ
+microphone	マイク
+camera	カメラ
+Bookmark removed	ブックマークを削除しました
+Added to bookmarks	ブックマークに追加しました
+Only web pages can be opened in an external browser	外部ブラウザで開けるのはWebページだけです
+Chromium is not installed — install the chromium package in Packages	Chromiumが入っていません
+Opening in external browser	外部ブラウザで開いています
+Ad blocking is off for this site	このサイトの広告ブロックをオフにしました
+Ad blocking is on for this site	このサイトの広告ブロックをオンにしました
+Full screen — press Esc or F11 to exit	全画面表示中 ― EscかF11で戻ります
+Only http(s) addresses can be downloaded	ダウンロードできるのはhttp(s)のアドレスだけです
+Download folder	ダウンロード先のフォルダー
+Save as	名前を付けて保存
+Sync is not set up	同期は設定されていません
+Syncing…	同期中…
+Starting sign-in in the browser…	ブラウザでのログインを始めています…
+Checking…	確認中…
+The sign-in code has expired — start over	ログイン用コードの期限が切れました。最初からやり直してください
+Signed in — click “Save and turn on”	ログインしました。「保存してオンにする」を押してください
+Storage is ready, sync is on	保存先の準備ができ、同期がオンになりました
+Sync is off	同期はオフです
+Passwords can no longer be decrypted on other devices	ほかの端末ではパスワードを復号できなくなりました
+Sync password set — passwords re-encrypted	同期用パスワードを設定し、パスワードを暗号化し直しました
+Password saved	パスワードを保存しました
+Wrong password	パスワードが違います
+provider	サービス
+the file is empty	ファイルが空です
+no url, username, password columns	url、username、passwordの列がありません
+just now	たった今
+Find in page	ページ内を検索
+not found	見つかりません
+Prev	前へ
+Next	次へ
+no name	名前なし
+Never for this site	このサイトでは保存しない
+Not now	今はしない
+(no name)	(名前なし)
+This site wants streaming video (Media Source Extensions), which Servo doesn't support.	このサイトの動画はストリーミング方式(Media Source Extensions)のため、Servoでは再生できません。
+Open in Chromium	外部ブラウザで開く
+Learn more	詳しく見る
+Hide	隠す
+Allow	許可
+Block	拒否
+Update	更新
+Later	後で
+Restart	再起動
+Menu	メニュー
+☆ Bookmark this page	☆ このページをブックマーク
+Search bookmarks	ブックマークを検索
+Delete	削除
+No bookmarks yet. Use the star in the address bar or Ctrl+D.	ブックマークはまだありません。アドレスバーの星印かCtrl+Dで追加できます。
+Vault is locked.	保管庫はロックされています。
+Vault is protected by a master password.	保管庫はマスターパスワードで守られています。
+Without a master password, passwords are protected by this device's key (profile files). Set a master password in Settings.	マスターパスワードがない間、パスワードはこの端末の鍵(プロファイル内のファイル)だけで守られます。設定でマスターパスワードを決めてください。
+Offer to save passwords	パスワードの保存を確認する
+Autofill saved passwords	保存したパスワードを自動入力する
+Search sites	サイトを検索
+hide	隠す
+show	表示
+copy	コピー
+leaked?	漏えい確認
+Check with Have I Been Pwned: only 5 characters of the SHA-1 are sent	Have I Been Pwnedで確認(送るのはSHA-1の5文字だけです)
+No saved passwords. OBSOS will offer to save one when you sign in to a site.	保存したパスワードはありません。サイトにログインすると、保存するか確認します。
+checking…	確認中…
+✓ not found in leaks	✓ 漏えいは見つかりませんでした
+Generate password	パスワードを作る
+chars	文字
+symbols !#$	記号 !#$
+Generate	作る
+Copy	コピー
+Password copied	パスワードをコピーしました
+Import and export	読み込みと書き出し
+File: passwords as CSV from Chrome/Firefox/Edge, bookmarks as HTML (“Export bookmarks”).	ファイル: パスワードはChrome・Firefox・EdgeのCSV、ブックマークはHTML(「ブックマークの書き出し」)に対応します。
+Import passwords (CSV)	パスワードを読み込む (CSV)
+Import bookmarks (HTML)	ブックマークを読み込む (HTML)
+Export bookmarks	ブックマークを書き出す
+Export passwords (CSV, plain text!)	パスワードを書き出す(CSV、暗号化なし)
+No other devices yet. Their tabs appear after syncing from another computer or phone.	ほかの端末はまだありません。別のパソコンやスマホで同期すると、そのタブがここに出ます。
+Close on that device	その端末で閉じる
+Sync is off. Choose where to keep bookmarks, history, appearance and passwords:	同期はオフです。ブックマーク、履歴、外観、パスワードの保存先を選んでください。
+Sync now	今すぐ同期
+Turn off	オフにする
+point label	復元ポイントの名前
+With label	名前を付ける
+Sync and add tag obsos-date-label you can roll back to	同期し、後で戻せるタグ(obsos-日付-名前)を付けます
+Sync and save a copy (points/…) you can roll back to	同期し、後で戻せる控え(points/…)を保存します
+Sync automatically	自動で同期する
+every	間隔
+ min	 分
+Add a point (tag) on every sync	同期のたびに復元ポイント(タグ)を作る
+Sync points	復元ポイント
+refresh list	一覧を更新
+None yet. “With label” creates a point.	まだありません。「名前を付ける」で作れます。
+roll back	この時点に戻す
+Restore bookmarks, history, appearance and passwords to this point	ブックマーク、履歴、外観、パスワードをこの時点に戻す
+Repository (created as private if missing)	リポジトリ(なければ非公開で作成)
+name/obsos-sync	名前/obsos-sync
+Branch	ブランチ
+Username or email (for the app password)	ユーザー名かメール(アプリパスワード用)
+Own GitLab server (empty = gitlab.com)	自分のGitLabサーバー(空ならgitlab.com)
+App password or token	アプリパスワードかトークン
+Access token	アクセストークン
+Folder on Disk	Disk上のフォルダー
+Yandex login	Yandexのログイン名
+App password (“Files” section)	アプリパスワード(「ファイル」用)
+WebDAV address	WebDAVのアドレス
+Folder	フォルダー
+Username	ユーザー名
+App password	アプリパスワード
+Folder on Google Drive	Googleドライブ上のフォルダー
+Google Drive needs browser sign-in: use an OAuth client of type “TVs and Limited Input devices”.	Googleドライブにはブラウザでのログインが必要です。「テレビと入力が限られたデバイス」型のOAuthクライアントを使ってください。
+Folder (USB drive, network drive)	フォルダー(USBメモリ、ネットワークドライブ)
+Browser sign-in (OAuth Device Flow)	ブラウザでログイン (OAuth Device Flow)
+OAuth app client_id	OAuthアプリのclient_id
+Sign in with browser	ブラウザでログイン
+Get a token	トークンを取得
+Save and turn on	保存してオンにする
+Passphrase for syncing passwords	パスワード同期用の合言葉
+Set: passwords are decrypted on every device with the same passphrase.	設定済み: 同じ合言葉を入れた端末でパスワードを復号できます。
+Not set: passwords sync, but only this device can read them. Set the same passphrase on every device.	未設定: パスワードは同期されますが、読めるのはこの端末だけです。すべての端末で同じ合言葉を設定してください。
+sync passphrase	同期用の合言葉
+Set	設定
+Folder is empty.	フォルダーは空です。
+Create example	見本を作る
+where to save?	保存先は?
+checking link…	リンクを確認中…
+canceled	中止しました
+Hide downloads bar	ダウンロードの帯を隠す
+Each profile has its own cookies, bookmarks, passwords and sync.	Cookie、ブックマーク、パスワード、同期は、プロファイルごとに別々です。
+This is an incognito window: history, cookies and sign-ins are forgotten on close.	シークレットウィンドウです。閉じると、履歴、Cookie、ログイン状態は消えます。
+Guest window (incognito, Ctrl+Shift+N)	ゲスト用ウィンドウ(シークレット、Ctrl+Shift+N)
+open	開く
+new profile name	新しいプロファイルの名前
+Create and open	作って開く
+Cut	切り取り
+Paste	貼り付け
+Select all	すべて選択
+Back	戻る
+Forward	進む
+Copy link address (page)	リンクのアドレスをコピー(ページ)
+Open link in new tab (engine)	リンクを新しいタブで開く(エンジン)
+Copy image address (engine)	画像のアドレスをコピー(エンジン)
+Open image (engine)	画像を開く(エンジン)
+Undo	元に戻す
+Redo	やり直し
+Page message	ページからのメッセージ
+Confirm	確認
+Page prompt	ページからの入力要求
+Sign in	ログイン
+username	ユーザー名
+password	パスワード
+Remember	保存する
+Open link in new tab	リンクを新しいタブで開く
+Copy link address	リンクのアドレスをコピー
+Link address copied	リンクのアドレスをコピーしました
+Save link as…	リンク先を保存…
+Open image in new tab	画像を新しいタブで開く
+Copy image address	画像のアドレスをコピー
+Image address copied	画像のアドレスをコピーしました
+Save image as…	画像を保存…
+Inspect	検証
+Color	色
+Select	選択
+Choose file	ファイルを選ぶ
+File path:	ファイルの場所:
+Open	開く
+OBSOS — password vault	OBSOS ― パスワード保管庫
+Enter the master password to unlock passwords and sync.	パスワードと同期を使うには、マスターパスワードを入力してください。
+Clear history	履歴の削除
+Roll back to sync point	復元ポイントに戻す
+Delete all history on all synced devices?	同期しているすべての端末の履歴を、全部削除しますか?
+Roll back	戻す
+no tag_name	tag_nameがありません
+no download URL	ダウンロード先のURLがありません
+download URL is not from the repository releases	ダウンロード先が正規のリリースではありません
+GitHub did not provide the archive SHA-256	GitHubからファイルのSHA-256を取得できませんでした
+archive checksum mismatch — update not installed	ファイルの照合に失敗したため、更新しませんでした
+obsos.exe not found in the archive	ファイルの中にobsos.exeがありません
+Windows only	Windows専用です
+Dark	ダーク
+Light	ライト
+Today	今日
+Yesterday	昨日
+Master password removed	マスターパスワードを外しました
+Master password saved	マスターパスワードを保存しました
+no microphone	マイクがありません
+no default speakers	既定のスピーカーがありません
+display not found	画面が見つかりません
+display disconnected	画面の接続が切れました
+web addresses only	Webアドレスだけに対応しています
+New password	新しいパスワード
+Confirm password	もう一度入力
+Enter a password	パスワードを入力してください
+Passwords don't match	パスワードが一致しません
+Change	変更
+Remove	外す
+Appearance	外観
+Search and startup	検索と起動
+Privacy	プライバシー
+Profiles and scripts	プロファイルとスクリプト
+Keyboard shortcuts	キーボードショートカット
+Language	言語
+System	システムに合わせる
+Tab position	タブの位置
+Sidebar width	サイドバーの幅
+Narrow	狭い
+Normal	標準
+Wide	広い
+Extra wide	とても広い
+Theme	テーマ
+Base	基本の色
+Switches colors to dark or light	全体を暗い色か明るい色に切り替えます
+Primary color	メインの色
+Secondary color	サブの色
+Where the color applies	色を付ける範囲
+Highlights	強調部分
+Plus tabs	タブまで
+Plus buttons	ボタンまで
+Save as custom theme	自分のテーマとして保存
+Themes sync to your other devices	テーマはほかの端末にも同期されます
+Name, then Enter	名前を入れてEnter
+Custom colors	色の個別設定
+Sidebar and tab strip	サイドバーとタブの帯
+Address bar	アドレスバー
+Text	文字
+Primary	メイン
+Secondary	サブ
+Interface scale	画面表示の大きさ
+Buttons, tabs and menus. “Auto” follows the system display settings	ボタン、タブ、メニューの大きさです。「自動」はシステムの画面設定に合わせます
+Auto	自動
+Page zoom	ページの拡大率
+For all sites; Ctrl+“+”/“−” changes only the current tab	すべてのサイトに適用します。Ctrl+「+」「−」は今のタブだけを変えます
+Compact address bar	アドレスバーを細くする
+Search	検索
+Search engine	検索エンジン
+Used in the address bar and on the new tab page	アドレスバーと新しいタブで使います
+On startup	起動時
+Home page	ホームページ
+Reopen tabs from the last session	前回のタブを開き直す
+Check for updates	更新を確認する
+Checks GitHub for a new version every 12 hours; installs only when you click “Update”	12時間ごとにGitHubで新しい版を確認します。「更新」を押したときだけ入れ替えます
+Pages	ページ
+Smooth scrolling	なめらかにスクロールする
+Use the GPU to render pages	ページの描画にGPUを使う
+Now: 	現在: 
+Now: CPU	現在: CPU
+ · takes effect after restart	 · 再起動後に反映
+Ads and trackers	広告と追跡
+Block ads and trackers	広告と追跡をブロックする
+The shield in the address bar turns blocking off for a single site	アドレスバーの盾を押すと、そのサイトだけブロックを止められます
+Filter lists	フィルター一覧
+downloading…	取得中…
+Saved passwords	保存したパスワード
+View, generate, import and check for leaks	表示、作成、読み込み、漏えいの確認
+Master password	マスターパスワード
+Set: OBSOS asks for it at startup	設定済み: 起動時に入力を求めます
+Not set: the vault is unlocked with this device's key	未設定: 保管庫はこの端末の鍵で開きます
+Keep history (days)	履歴を残す日数
+Browsing history	閲覧履歴
+Open history	履歴を開く
+Delete all history	履歴をすべて削除
+On all synced devices	同期しているすべての端末が対象です
+Clear…	削除…
+Change…	変更…
+Reset	元に戻す
+Ask where to save each file	保存先を毎回確認する
+Downloads list	ダウンロードの一覧
+On: 	オン: 
+Off	オフ
+Bookmarks, history, themes and passwords — to your repository or cloud	ブックマーク、履歴、テーマ、パスワードを、自分のリポジトリやクラウドに保存します
+Service…	サービス…
+Set up…	設定する…
+Interval (minutes)	間隔(分)
+Create a restore point on every sync	同期のたびに復元ポイントを作る
+This device	この端末
+Device name	端末の名前
+ID 	ID 
+This computer	このパソコン
+current	使用中
+Open in new window	新しいウィンドウで開く
+New profile	新しいプロファイル
+Separate cookies, bookmarks, passwords and sync	Cookie、ブックマーク、パスワード、同期を分けます
+Incognito window	シークレットウィンドウ
+Scripts and styles (instead of extensions)	スクリプトとスタイル(拡張機能の代わり)
+Open folder	フォルダーを開く
+List	一覧
+Close tab	タブを閉じる
+Go to tab by number	番号でタブを選ぶ
+Next tab	次のタブ
+Bookmark this page	このページをブックマーク
+Back / forward	戻る・進む
+Inspect element	要素を検証
+Incognito	シークレット
+Quit	終了
+Shortcuts	ショートカット
+Version 	バージョン 
+More	詳細
+Engine	エンジン
+Licenses	ライセンス
+Profile	プロファイル
+Clear all…	すべて削除…
+No results	見つかりませんでした
+History is empty	履歴はありません
+Showing the first 600 of 	先頭の600件を表示しています。全件数: 
+ — refine your search.	。検索で絞り込んでください。
+Ctrl+D bookmarks the current page. Import and export are in the passwords panel.	Ctrl+Dで今のページを追加できます。読み込みと書き出しはパスワードの画面にあります。
+No bookmarks yet — use the star in the address bar or Ctrl+D	ブックマークはまだありません。アドレスバーの星印かCtrl+Dで追加できます
+Clear list	一覧を消去
+File URL, then Enter to download	ファイルのURLを入れてEnterでダウンロード
+Folder: 	フォルダー: 
+(cross-origin style sheet — rules unavailable)	(別サイトのスタイルシートのため、ルールを表示できません)
+Server response	サーバーの応答
+HTML received	HTMLの受信
+DOM interactive	DOMの操作可能
+load event	loadイベント

@@ -5,7 +5,8 @@ var ids = new WeakMap(), nodes = new Map(), next = 1, box = null, picking = fals
 function idOf(n){ var i = ids.get(n); if (!i) { i = next++; ids.set(n, i); nodes.set(i, n); } return i; }
 function node(i){ var n = nodes.get(i); return n && n.isConnected !== false ? n : null; }
 // Язык подписей: OBSOS ставит window.__obsosDTLang перед каждым вызовом.
-function L(ru, en){ return window.__obsosDTLang === 'en' ? en : ru; }
+var JA = {"(cross-origin style sheet — rules unavailable)": "(別サイトのスタイルシートのため、ルールを表示できません)", "Server response": "サーバーの応答", "HTML received": "HTMLの受信", "DOM interactive": "DOMの操作可能", "load event": "loadイベント"};
+function L(ru, en){ var l = window.__obsosDTLang; return l === 'ru' ? ru : l === 'ja' ? (JA[en] || en) : en; }
 function ours(n){ return n && n.nodeType === 1 && n.hasAttribute && n.hasAttribute('data-obsos-dt'); }
 function kids(n){
   var out = [], list = n.shadowRoot ? [n.shadowRoot] : [];

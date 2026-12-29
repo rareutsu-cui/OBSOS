@@ -39,7 +39,7 @@ where
             },
         })
         .map_err(|e| e.to_string())?;
-    ok_rx.recv().map_err(|_| obsos_core::tf!("{name}: поток не ответил", "{name}: thread did not respond"))??;
+    ok_rx.recv().map_err(|_| obsos_core::tf!("{name}: поток не ответил", "{name}: thread did not respond" => "{name}: 応答がありません"))??;
     Ok(Box::new(ThreadGuard(stop_tx)))
 }
 
@@ -132,7 +132,7 @@ impl MediaDevices for DesktopMedia {
                         None,
                     )
                 },
-                other => return Err(obsos_core::tf!("формат микрофона {other:?} не поддержан", "microphone format {other:?} is not supported")),
+                other => return Err(obsos_core::tf!("формат микрофона {other:?} не поддержан", "microphone format {other:?} is not supported" => "マイクの形式 {other:?} には対応していません")),
             }
             .map_err(|e| e.to_string())?;
             stream.play().map_err(|e| e.to_string())?;
@@ -181,7 +181,7 @@ impl MediaDevices for DesktopMedia {
                     err,
                     None,
                 ),
-                other => return Err(obsos_core::tf!("формат динамиков {other:?} не поддержан", "speaker format {other:?} is not supported")),
+                other => return Err(obsos_core::tf!("формат динамиков {other:?} не поддержан", "speaker format {other:?} is not supported" => "スピーカーの形式 {other:?} には対応していません")),
             }
             .map_err(|e| e.to_string())?;
             stream.play().map_err(|e| e.to_string())?;

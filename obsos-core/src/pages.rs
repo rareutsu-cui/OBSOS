@@ -107,7 +107,7 @@ fn page(d: &PageData, title: &str, body: &str) -> String {
 }
 
 fn limits() -> &'static str {
-    crate::i18n::t(LIMITS, LIMITS_EN)
+    crate::i18n::t3(LIMITS, LIMITS_EN, LIMITS_JA)
 }
 
 const LIMITS: &str = "<ul>\
@@ -133,6 +133,17 @@ OBSOS says so right on such a page and offers to open it in Chromium.</li>\
 sites with complex JavaScript forms may not notice it.</li>\
 <li>Servo is young: expect broken layouts, missing APIs and sites that reject its User-Agent. \
 For those, use “Open in Chromium” in the menu.</li></ul>";
+
+const LIMITS_JA: &str = "<ul>\
+<li><b>ストリーミング動画</b>(YouTubeなど)は再生できません。必要な機能(Media Source Extensions)がServoにないためです。\
+そのようなページではその旨を表示し、外部ブラウザで開けるようにしています。</li>\
+<li><b>WebGL</b>は、GPUのあるWindowsだけで動きます。Windowsではページの描画にGPUを使います(設定でオフにできます)。</li>\
+<li><b>拡張機能</b>には、エンジンが対応していません。代わりに自分のスクリプトとスタイルを使えます\
+(<code>~/.config/obsos/&lt;プロファイル&gt;/userscripts/*.js</code>、<code>*.css</code>)。</li>\
+<li><b>パスワードの自動入力</b>は、ページ内のスクリプトとHTTP認証で動きます。\
+JavaScriptの複雑なログイン画面では働かないことがあります。</li>\
+<li>Servoは発展途上です。表示の崩れ、未対応の機能、アクセスを断られるサイトがあります。\
+その場合は、メニューの「このページを外部ブラウザで開く」を使ってください。</li></ul>";
 
 /// Первый запуск: что это за браузер и что в нём попробовать.
 fn demo(d: &PageData) -> String {
@@ -174,6 +185,25 @@ fn demo(d: &PageData) -> String {
 <div class=\"card\"><b>Not there yet:</b> streaming video (YouTube), extensions; calls are in progress. \
 The engine is young — some sites look different than in Chrome and Firefox.</div>\
 <a class=\"btn\" href=\"obsos://newtab\">Get started</a><a class=\"btn plain\" href=\"obsos://about\">About</a>";
+    let body_ja = "<h1>OBSOS</h1><p class=\"sub\">Servoエンジンで動くブラウザの初期版です。ようこそ。</p>\
+<div class=\"card\"><b>動くグラフィックス (WebGL)</b><br>\
+<canvas id=\"gl\" width=\"700\" height=\"220\" style=\"width:100%;margin-top:10px;border-radius:6px\"></canvas>\
+<span id=\"nogl\" class=\"small\" hidden>ここではWebGLを使えません(CPUで描画中)。</span></div>\
+<h2>試してみる</h2>\
+<div class=\"tiles\">\
+<a href=\"https://threejs.org/examples/#webgl_animation_keyframes\"><b>3Dの場面</b><span>threejs.org</span></a>\
+<a href=\"https://ja.wikipedia.org/\"><b>ウィキペディア</b><span>ja.wikipedia.org</span></a>\
+<a href=\"https://servo.org/\"><b>Servoエンジン</b><span>servo.org</span></a>\
+<a href=\"https://github.com/rareutsu-cui/OBSOS\"><b>日本語版のソース</b><span>github.com</span></a>\
+</div>\
+<div class=\"card\"><b>便利なキー</b><ul>\
+<li><code>Ctrl+T</code> 新しいタブ、<code>Ctrl+W</code> タブを閉じる</li>\
+<li>タブをマウスで引き出すと別のウィンドウになり、戻すこともできます</li>\
+<li><code>Ctrl</code>+マウスホイール ページの拡大・縮小</li>\
+<li><code>F12</code> 開発者ツール</li></ul></div>\
+<div class=\"card\"><b>まだできないこと:</b> ストリーミング動画(YouTube)と拡張機能。通話は開発中です。\
+エンジンが発展途上のため、ChromeやFirefoxと見え方が違うサイトがあります。</div>\
+<a class=\"btn\" href=\"obsos://newtab\">はじめる</a><a class=\"btn plain\" href=\"obsos://about\">このソフトについて</a>";
     let script = "<script>(function(){var c=document.getElementById('gl'),g=c.getContext('webgl');\
 if(!g){c.hidden=true;document.getElementById('nogl').hidden=false;return;}\
 function sh(t,s){var o=g.createShader(t);g.shaderSource(o,s);g.compileShader(o);return o;}\
@@ -188,7 +218,7 @@ g.bufferData(g.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),g.STATIC_DRAW);\
 var a=g.getAttribLocation(p,'a');g.enableVertexAttribArray(a);g.vertexAttribPointer(a,2,g.FLOAT,false,0,0);\
 var t=g.getUniformLocation(p,'t');\
 (function frame(ms){g.uniform1f(t,(ms||0)/900);g.drawArrays(g.TRIANGLES,0,3);requestAnimationFrame(frame);})();})();</script>";
-    let body = format!("{}{script}", crate::i18n::t(body, body_en));
+    let body = format!("{}{script}", crate::i18n::t3(body, body_en, body_ja));
     page(d, crate::i18n::t("Добро пожаловать в OBSOS", "Welcome to OBSOS"), &body)
 }
 
@@ -229,7 +259,13 @@ fn newtab(d: &PageData) -> String {
 <div class=\"tiles\">{tiles}</div>\
 <p class=\"small\"><a href=\"obsos://about\">About</a> · <a href=\"obsos://licenses\">Licenses</a></p>\
 <script>var h=new Date().getHours();document.getElementById('hello').textContent=\
-(h<5?'Hello':h<12?'Good morning':h<18?'Good afternoon':'Good evening')+'!';</script>",
+(h<5?'Hello':h<12?'Good morning':h<18?'Good afternoon':'Good evening')+'!';</script>" => "<h1>OBSOS</h1><p class=\"sub\">Open Browser for System Open Source</p>\
+<p id=\"hello\" style=\"font-size:20px;margin:0 0 18px\">こんにちは</p>\
+<form action=\"{action}\" method=\"get\"><input name=\"{field}\" placeholder=\"{engine}で検索\" autofocus><button>検索</button></form>\
+<div class=\"tiles\">{tiles}</div>\
+<p class=\"small\"><a href=\"obsos://about\">このソフトについて</a> · <a href=\"obsos://licenses\">ライセンス</a></p>\
+<script>var h=new Date().getHours();document.getElementById('hello').textContent=\
+h<4?'こんばんは':h<11?'おはようございます':h<18?'こんにちは':'こんばんは';</script>",
         action = escape(&d.search_action),
         field = escape(&d.search_field),
         engine = escape(&d.search_title),
@@ -258,7 +294,18 @@ MPL-2.0 text — <a href=\"https://mozilla.org/MPL/2.0/\">mozilla.org/MPL/2.0</a
 <h2>Sync</h2><div class=\"card\">Bookmarks, history, themes and passwords go to your GitHub, GitLab or Bitbucket repository \
 (every sync is a commit, restore points are tags you can roll back to) or to Yandex Disk, Google Drive, WebDAV or a folder. \
 Passwords are encrypted on the device (Argon2id + XChaCha20-Poly1305): the service only sees ciphertext.</div>\
-<h2>What the engine can't do yet</h2><div class=\"card\">{limits}</div>",
+<h2>What the engine can't do yet</h2><div class=\"card\">{limits}</div>" => "<h1>OBSOS</h1><p class=\"sub\">Open Browser for System Open Source · バージョン {} · 非公式の日本語版</p>\
+<div class=\"card\"><b>エンジン</b> ― Servo {} (© The Servo Project Developers, <a href=\"https://servo.org\">servo.org</a>, MPL-2.0)。\
+JavaScriptはSpiderMonkey、描画はWebRenderで、GPUまたはCPU(swgl)を使います (© Mozilla, MPL-2.0)。<br>\
+<b>原作</b> ― OBSOS, © Roman, <a href=\"https://github.com/anomal3/OBSOS\">github.com/anomal3/OBSOS</a> (MITまたはApache-2.0)。<br>\
+<b>日本語版</b> ― <a href=\"https://github.com/rareutsu-cui/OBSOS\">github.com/rareutsu-cui/OBSOS</a><br>\
+<b>デザイン</b> ― Zervoを参考にしています。© Goddv, \
+<a href=\"https://github.com/Goddv/Zervo\">github.com/Goddv/Zervo</a> (MPL-2.0)。<br>\
+MPL-2.0の本文は <a href=\"https://mozilla.org/MPL/2.0/\">mozilla.org/MPL/2.0</a>、すべての部品は<a href=\"obsos://licenses\">ライセンス</a>にあります。</div>\
+<h2>同期</h2><div class=\"card\">ブックマーク、履歴、テーマ、パスワードを、自分のGitHub・GitLab・Bitbucketのリポジトリ\
+(同期のたびにコミットし、復元ポイントはタグになります)、Yandex Disk、Googleドライブ、WebDAV、フォルダーのどれかに保存します。\
+パスワードは端末の中で暗号化します(Argon2id + XChaCha20-Poly1305)。保存先に渡るのは暗号文だけです。</div>\
+<h2>まだできないこと</h2><div class=\"card\">{limits}</div>",
         env!("CARGO_PKG_VERSION"),
         env!("OBSOS_SERVO_VERSION"),
         limits = limits()
@@ -497,7 +544,7 @@ fn view_file(d: &PageData, path: &str) -> (u16, String) {
                 crate::i18n::t("Файл не найден", "File not found"),
                 &crate::tf!(
                     "<h1>Файл не открылся</h1><div class=\"card\">{shown}: {}</div>",
-                    "<h1>Couldn't open the file</h1><div class=\"card\">{shown}: {}</div>",
+                    "<h1>Couldn't open the file</h1><div class=\"card\">{shown}: {}</div>" => "<h1>ファイルを開けませんでした</h1><div class=\"card\">{shown}: {}</div>",
                     escape(&e.to_string())
                 ),
             ),
@@ -509,7 +556,7 @@ fn chromium_button(d: &PageData, url: &str) -> String {
     if d.chromium {
         crate::tf!(
             "<a class=\"btn\" href=\"obsos://action/chromium?url={}\">Открыть в Chromium</a>",
-            "<a class=\"btn\" href=\"obsos://action/chromium?url={}\">Open in Chromium</a>",
+            "<a class=\"btn\" href=\"obsos://action/chromium?url={}\">Open in Chromium</a>" => "<a class=\"btn\" href=\"obsos://action/chromium?url={}\">外部ブラウザで開く</a>",
             enc(url)
         )
     } else {
@@ -527,7 +574,9 @@ fn crashed(d: &PageData, url: &str, reason: &str) -> String {
 <a class=\"btn\" href=\"{}\">Открыть снова</a>{}<a class=\"btn plain\" href=\"obsos://newtab\">Новая вкладка</a>",
         "<h1>This page crashed</h1><p class=\"sub\">{}</p><div class=\"card\">The Servo engine couldn't handle this page and stopped it \
 (instead of showing a frozen picture). Reason: <code>{}</code></div>\
-<a class=\"btn\" href=\"{}\">Reload</a>{}<a class=\"btn plain\" href=\"obsos://newtab\">New tab</a>",
+<a class=\"btn\" href=\"{}\">Reload</a>{}<a class=\"btn plain\" href=\"obsos://newtab\">New tab</a>" => "<h1>ページが異常終了しました</h1><p class=\"sub\">{}</p><div class=\"card\">Servoエンジンがこのページを処理できず、停止しました\
+(固まった画面を出し続けないためです)。原因: <code>{}</code></div>\
+<a class=\"btn\" href=\"{}\">もう一度開く</a>{}<a class=\"btn plain\" href=\"obsos://newtab\">新しいタブ</a>",
         escape(url),
         escape(if reason.is_empty() { crate::i18n::t("неизвестна", "unknown") } else { reason }),
         escape(url),
@@ -549,7 +598,8 @@ fn unsupported(d: &PageData, url: &str, what: &str) -> String {
         "<h1>Здесь Servo не справится</h1><p class=\"sub\">{}</p><div class=\"card\">{explain}<br><span class=\"small\">Не хватает: <code>{}</code></span></div>\
 {}<a class=\"btn plain\" href=\"obsos://action/force?url={}\">Всё равно открыть здесь</a>",
         "<h1>Servo can't handle this page</h1><p class=\"sub\">{}</p><div class=\"card\">{explain}<br><span class=\"small\">Missing: <code>{}</code></span></div>\
-{}<a class=\"btn plain\" href=\"obsos://action/force?url={}\">Open here anyway</a>",
+{}<a class=\"btn plain\" href=\"obsos://action/force?url={}\">Open here anyway</a>" => "<h1>Servoではこのページを表示できません</h1><p class=\"sub\">{}</p><div class=\"card\">{explain}<br><span class=\"small\">足りない機能: <code>{}</code></span></div>\
+{}<a class=\"btn plain\" href=\"obsos://action/force?url={}\">それでもここで開く</a>",
         escape(url),
         escape(what),
         chromium_button(d, url),
@@ -576,7 +626,7 @@ pub fn render(d: &PageData, url: &url::Url) -> (u16, String) {
                 crate::i18n::t("Нет такой страницы", "Page not found"),
                 &crate::tf!(
                     "<h1>Нет такой страницы</h1><div class=\"card\">obsos://{}</div>",
-                    "<h1>Page not found</h1><div class=\"card\">obsos://{}</div>",
+                    "<h1>Page not found</h1><div class=\"card\">obsos://{}</div>" => "<h1>ページが見つかりません</h1><div class=\"card\">obsos://{}</div>",
                     escape(other)
                 ),
             ),
