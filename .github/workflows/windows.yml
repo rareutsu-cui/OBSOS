@@ -1,0 +1,79 @@
+# OBSOS-ja: Windows版のビルド
+# 動画機能(GStreamer)なし。完成品は Actions の Artifacts に置かれる。
+name: Windows build
+
+on:
+  push:
+    branches: [ja]
+    paths-ignore: ["**.md", "docs/**"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: windows-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: windows-2022
+    timeout-minutes: 350
+    env:
+      CC: clang-cl
+      CXX: clang-cl
+      # 短いパスにして、Windowsのパス長制限を避ける
+      CARGO_TARGET_DIR: C:\t
+      CARGO_INCREMENTAL: "0"
+      AWS_LC_SYS_PREBUILT_NASM: "1"
+    steps:
+      - name: Keep line endings
+        run: git config --global core.autocrlf false
+
+      - uses: actions/checkout@v4
+
+      - name: Tool versions
+        shell: pwsh
+        run: |
+          "PYTHON3=$((Get-Command python).Source)" >> $env:GITHUB_ENV
+          clang-cl --version
+          python --version
+          rustup show
+          Get-PSDrive -PSProvider FileSystem
+
+      - name: Cache cargo downloads
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry/index
+            ~/.cargo/registry/cache
+          key: cargo-${{ runner.os }}-${{ hashFiles('Cargo.lock') }}
+
+      - name: Prepare patched Servo crates
+        shell: pwsh
+        run: cargo xtask vendor
+
+      - name: Build
+        shell: pwsh
+        run: cargo build --release --locked
+
+      - name: Package
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $stage = 'dist\OBSOS-ja-windows-x64'
+          New-Item -ItemType Directory -Force $stage | Out-Null
+          Copy-Item C:\t\release\obsos.exe $stage
+          Copy-Item docs\NOTICE.md, LICENSE-MIT, LICENSE-APACHE $stage
+          # Visual C++ のライブラリを同梱する
+          $crt = Get-ChildItem 'C:\Program Files*\Microsoft Visual Studio\*\*\VC\Redist\MSVC\*\x64\Microsoft.VC*.CRT' -Directory |
+            Sort-Object FullName | Select-Object -Last 1
+          if (-not $crt) { throw 'VC redist not found' }
+          Copy-Item "$($crt.FullName)\*.dll" $stage
+          Get-ChildItem $stage
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: OBSOS-ja-windows-x64
+          path: dist/
+          if-no-files-found: error
