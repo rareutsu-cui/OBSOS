@@ -1,0 +1,25 @@
+# 起動直後に止まる不具合の調査用
+name: Stress
+on:
+  push:
+    branches: [ja]
+    paths: ["docker/stress/**", ".github/workflows/stress.yml"]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          for p in old:52438534815 new:52483464791; do
+            gh run download "${p#*:}" -R "$GITHUB_REPOSITORY" -n OBSOS-ja-windows-x64 -D "dl/${p%%:*}"
+            mkdir -p app; mv "$(dirname "$(find "dl/${p%%:*}" -name obsos.exe)")" "app/${p%%:*}"
+          done
+          docker build -q -t obsos-wine docker/wine
+          mkdir -p out && chmod 777 out
+          docker run --rm --shm-size=1g -v "$PWD/app:/app:ro" -v "$PWD/docker/stress/stress.sh:/s.sh:ro" -v "$PWD/out:/out" obsos-wine sh /s.sh
