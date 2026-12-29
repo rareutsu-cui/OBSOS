@@ -48,7 +48,11 @@ grep -q 'click' "$LOG" || stacks
 xdotool type --delay 80 abc; sleep 1; val "B"; clear
 for im in $(ibus list-engine 2>/dev/null | sed -n 's/^ *\([^ ]*\) - .*/\1/p' | grep -iE '^(mozc-jp|.*meltype.*)$'); do
   echo "== $im → IBus → Wine → OBSOS-ja"
-  ibus engine "$im"; sleep 2; echo "いまのIME: $(ibus engine)"
+  ibus engine "$im"; sleep 4
+  # Meltypeは初回に案内と設定の画面を開くので、閉じてOBSOSへ戻る
+  for w in $(xdotool search --onlyvisible --name '^Meltype'); do xdotool windowclose "$w"; done
+  sleep 1; xdotool search --onlyvisible --name 'OBSOS' windowactivate; sleep 1
+  ibus engine "$im"; sleep 1; echo "いまのIME: $(ibus engine)"
   xdotool type --delay 120 nihongo; sleep 2; shot "$im-1-typing"; val "$im 入力中"
   xdotool key space; sleep 2; shot "$im-2-convert"; val "$im 変換"
   xdotool key Return; sleep 1; val "$im 確定"; shot "$im-3-commit"
@@ -58,8 +62,25 @@ for im in $(ibus list-engine 2>/dev/null | sed -n 's/^ *\([^ ]*\) - .*/\1/p' | g
 done
 stop
 
+echo "== D 初回起動 + IBus"
+rm -rf "$WINEPREFIX/drive_c/users/obsos/.config/obsos"
+ibus engine mozc-jp
+export WINEDEBUG=+imm,+ime,+msctf
+start D-first
+grep -q 'click at' "$LOG" || stacks
+xdotool type --delay 150 kyou; sleep 1; ctl 'eval "MARK"'; sleep 1
+xdotool key Return; sleep 2; val "D 変換せず確定"
+echo "-- 確定の前後にWineが送った通知"
+sed -n '/control eval "MARK"/,$p' "$LOG" | grep -aE "IME_|eval|result|commit|composition" | cut -c1-190 | head -70
+stop; export WINEDEBUG=-all
+
 echo "== C 比較: Wine付属のメモ帳にIBusで打つ"
 ibus engine mozc-jp; wine notepad & sleep 6
 xdotool search --onlyvisible --class notepad windowactivate; sleep 1
-xdotool type --delay 120 nihongo; sleep 2; shot C-notepad; wineserver -k
+xdotool type --delay 120 nihongo; sleep 2; shot C-notepad; wineserver -k; sleep 1
+
+echo "== E Mozkey (Windows版) の登録"
+WINEDEBUG=+msctf,+msi timeout 240 wine msiexec /i "Z:$(ls /mozkey/*.msi)" /qn > /out/mozkey.log 2>&1
+grep -aE "RegisterTIP|EnableTip|InputProcessor|InstallLayout|Custom action.*(return|fail)|returned" /out/mozkey.log | cut -c1-200 | head -40
+wine reg query 'HKLM\Software\Microsoft\CTF\TIP' /s 2>/dev/null | tr -d '\r' | head -20
 true
