@@ -55,6 +55,16 @@ tnot "文字を描けないフォント不足がない" grep -q 'Could not find 
 i=0; for s in start page settings demo menu; do i=$((i+1)); t "画面 $s" convert "/tmp/s$i.bmp" "/out/3-$s.png"; done
 grep -E "gpu|renderer|panic|ERROR" /out/3-launch.log | cut -c1-200
 
+echo "== 3a GPUの準備で止まったとき、CPU描画で開き直す"
+rm -f "$CONF"/default/gpu.starting
+printf 'wait 3000\neval document.title\nquit\n' > /tmp/ctl.txt
+timeout 90 wine "$APP/obsos.exe" --env OBSOS_TEST_GPU_HANG=1 --control 'Z:\tmp\ctl.txt' > /out/3a-gpu.log 2>&1
+timeout 60 wineserver -w
+t "止まったことに気づく" grep -q 'gpu did not answer' /out/3a-gpu.log
+t "CPU描画で開き直す" grep -q 'renderer Software' /out/3a-gpu.log
+t "開き直した画面が動く" grep -q '^browser: closing' /out/3a-gpu.log
+rm -f "$CONF"/default/gpu.starting
+
 echo "== 3b 日本語入力の受け渡し(IMEの代わりに同じ通知を送る)"
 cat > /tmp/ime.html <<'H'
 <!doctype html><html lang="ja"><meta charset="utf-8"><title>入力</title>

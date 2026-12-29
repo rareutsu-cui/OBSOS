@@ -298,6 +298,55 @@ struct Screen {
     failed: bool,
 }
 
+/// __ja__: メインループが回った回数。GPUの準備で止まったことを見分けるために使う。
+static LOOP_TICKS: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+
+/// __ja__: GPUの準備中にドライバーが応答しなくなったら、CPU描画(`--swgl`)で
+/// 開き直す。印(`mark`)は残すので、次の起動でもGPUを避ける。
+/// 最初の画面が出て印が消えたら、見張りは終わる。
+#[cfg_attr(not(windows), allow(dead_code))]
+fn watch_gpu_start(mark: std::path::PathBuf) {
+    const LIMIT: Duration = Duration::from_secs(25);
+    let spawned = std::thread::Builder::new().name("gpu-watch".into()).spawn(move || {
+        let (mut seen, mut since) = (LOOP_TICKS.load(Ordering::Relaxed), Instant::now());
+        while mark.exists() {
+            std::thread::sleep(Duration::from_millis(500));
+            let now = LOOP_TICKS.load(Ordering::Relaxed);
+            if now != seen {
+                (seen, since) = (now, Instant::now());
+            } else if since.elapsed() >= LIMIT {
+                let Ok(exe) = std::env::current_exe() else { return };
+                println!("browser: gpu did not answer: restarting with software rendering");
+                let started = std::process::Command::new(exe).arg("--swgl").args(std::env::args_os().skip(1)).spawn();
+                match started {
+                    Ok(_) => end_now(),
+                    Err(e) => println!("browser: restart failed: {e}"),
+                }
+                return;
+            }
+        }
+    });
+    if let Err(e) = spawned {
+        println!("browser: gpu watch: {e}");
+    }
+}
+
+/// __ja__: ただちに終了する。通常の終了処理は、止まったドライバーを待って
+/// 終わらないことがある。
+fn end_now() -> ! {
+    #[cfg(windows)]
+    {
+        #[link(name = "kernel32")]
+        extern "system" {
+            fn GetCurrentProcess() -> *mut std::ffi::c_void;
+            fn TerminateProcess(process: *mut std::ffi::c_void, code: u32) -> i32;
+        }
+        // SAFETY: 自分自身の疑似ハンドルを渡すだけ。
+        unsafe { TerminateProcess(GetCurrentProcess(), 0) };
+    }
+    std::process::exit(0)
+}
+
 /// Видеокартой (Windows, настройка «рисовать видеокартой», без ключа
 /// `--swgl`), иначе программный swgl.
 fn screen(window: &Window, size: dpi::PhysicalSize<u32>, wanted: bool, profile_dir: &std::path::Path) -> Screen {
@@ -312,6 +361,13 @@ fn screen(window: &Window, size: dpi::PhysicalSize<u32>, wanted: bool, profile_d
             failed = true;
         } else {
             let _ = std::fs::write(&mark, b"1");
+            watch_gpu_start(mark.clone());
+            // __ja__: 自動試験用。ドライバーが応答しない状態をまねる。
+            if std::env::var_os("OBSOS_TEST_GPU_HANG").is_some() {
+                loop {
+                    std::thread::sleep(Duration::from_secs(60));
+                }
+            }
             let hz = window.refresh_hz();
             let vsync: Rc<dyn servo::RefreshDriver> = crate::gpu_ctx::Vsync::new(hz);
             let window_size = dpi::PhysicalSize::new(window.width(), window.height());
@@ -1698,6 +1754,7 @@ pub fn run(open_window: impl FnOnce(&str, u32, u32) -> Option<Rc<Window>>) -> ! 
             }
         }
 
+        LOOP_TICKS.fetch_add(1, Ordering::Relaxed);
         // ── Кадры окон ─────────────────────────────────────────────────────
         let page_fresh = std::mem::take(&mut page.borrow_mut().fresh);
         let mut shown = false;
