@@ -250,6 +250,15 @@ impl Delegate {
     }
 }
 
+/// __ja__: ページの入力欄。座標はページの物理ピクセル。
+#[derive(Clone, Debug)]
+pub struct ImeField {
+    pub control: Option<EmbedderControlId>,
+    pub rect: (i32, i32, i32, i32),
+    pub multiline: bool,
+    pub password: bool,
+}
+
 const SCRIPT_PREFIX: &str = "__obsos__:";
 
 /// A diagnostic line: to stdout (the terminal, scenarios) and to the kernel
@@ -511,6 +520,16 @@ impl ClipboardDelegate for Delegate {
 pub const PAGE_SCRIPT: &str = r#"(function(){
 if (window.__obsos) return; window.__obsos = 1;
 function send(o){ try { console.log('__obsos__:' + JSON.stringify(o)); } catch(e){} }
+// __ja__: contenteditable にフォーカスが入った・出たことを日本語入力へ知らせる。
+try {
+  if (window === window.top) send({t:'editable'});
+  addEventListener('focusin', function(e){
+    var el = e.target; if (!el || !el.isContentEditable) return;
+    var r = el.getBoundingClientRect(), k = window.devicePixelRatio || 1, p = function(v){ return Math.max(0, Math.round(v * k)); };
+    send({t:'editable', x:p(r.left), y:p(r.top), w:Math.max(1, p(r.width)), h:Math.max(1, p(r.height))});
+  }, true);
+  addEventListener('focusout', function(e){ if (e.target && e.target.isContentEditable) send({t:'editable'}); }, true);
+} catch(e) {}
 // Servo отдаёт потоковой компиляции wasm тело ответа ещё сжатым (gzip от
 // сервера) — «failed to match magic number» у .NET/Blazor. arrayBuffer() даёт
 // распакованное: компилируем из него.
@@ -1048,6 +1067,8 @@ pub struct Shell {
     pub background_click: Option<Instant>,
     /// Вкладка, чья страница заняла весь экран (видео).
     pub page_fullscreen: Option<WebViewId>,
+    /// __ja__: 文字を打てる場所にフォーカスがあるタブと、その入力欄。
+    pub ime_fields: std::collections::HashMap<WebViewId, ImeField>,
     /// Платформа умеет рисовать страницы видеокартой / сейчас так и рисует.
     pub gpu_available: bool,
     pub gpu_active: bool,
@@ -1426,6 +1447,7 @@ impl Shell {
                 }
                 Note::Control(id, control) => self.show_control(id, control),
                 Note::HideControl(id) => {
+                    self.ime_fields.retain(|_, f| f.control != Some(id));
                     if self.modal.as_ref().and_then(Modal::control_id) == Some(id) {
                         self.modal = None;
                     }
@@ -1554,6 +1576,16 @@ impl Shell {
     }
 
     fn show_control(&mut self, id: WebViewId, control: EmbedderControl) {
+        if let EmbedderControl::InputMethod(field) = &control {
+            let r = field.position();
+            self.ime_fields.insert(id, ImeField {
+                control: Some(field.id()),
+                rect: (r.min.x, r.min.y, r.width(), r.height()),
+                multiline: field.multiline(),
+                password: matches!(field.input_method_type(), servo::InputMethodType::Password),
+            });
+            return;
+        }
         if self.active_view().is_none_or(|w| w.id() != id) {
             return;
         }
@@ -1656,6 +1688,18 @@ impl Shell {
                     webview.go_back(1);
                 } else {
                     self.tabs[i].webview.load(url::Url::parse("obsos://newtab").expect("newtab"));
+                }
+            }
+            // __ja__: contenteditable の入力欄(Servoは位置を知らせてこない)。
+            Some("editable") => {
+                let n = |key: &str| match v.get(key) {
+                    Some(json::Value::Num(n)) => n.parse::<f64>().unwrap_or(0.0).clamp(0.0, 100_000.0) as i32,
+                    _ => 0,
+                };
+                if n("w") > 0 {
+                    self.ime_fields.insert(id, ImeField { control: None, rect: (n("x"), n("y"), n("w"), n("h")), multiline: true, password: false });
+                } else if self.ime_fields.get(&id).is_some_and(|f| f.control.is_none()) {
+                    self.ime_fields.remove(&id);
                 }
             }
             // Ссылка `<a download>` на странице.

@@ -53,6 +53,55 @@ tnot "文字を描けないフォント不足がない" grep -q 'Could not find 
 i=0; for s in start page settings; do i=$((i+1)); t "画面 $s" convert "/tmp/s$i.bmp" "/out/3-$s.png"; done
 grep -E "gpu|renderer|panic|ERROR" /out/3-launch.log | cut -c1-200
 
+echo "== 3b 日本語入力の受け渡し(IMEの代わりに同じ通知を送る)"
+cat > /tmp/ime.html <<'H'
+<!doctype html><html lang="ja"><meta charset="utf-8"><title>入力</title>
+<input id="a" style="position:absolute;left:20px;top:20px;width:400px;height:30px">
+<textarea id="b" style="position:absolute;left:20px;top:80px;width:400px;height:80px"></textarea>
+<input id="p" type="password" style="position:absolute;left:20px;top:180px;width:400px;height:30px"></html>
+H
+cat > /tmp/ctl.txt <<'K'
+go file:///Z:/tmp/ime.html
+wait 5000
+click 100 115
+preedit にほん
+preedit 日本
+wait 300
+shot Z:\tmp\i1.bmp
+eval 'A1:'+a.value
+preedit 日本語
+commit 日本語
+eval 'A2:'+a.value
+commit 𠮷野家😊
+eval 'A3:'+a.value
+preedit けす
+preedit
+eval 'A4:'+a.value
+click 100 180
+preedit かくてい
+click 100 115
+eval 'B1:'+b.value
+click 500 58
+key a ctrl
+preedit あどれす
+wait 500
+shot Z:\tmp\i2.bmp
+commit アドレス
+wait 500
+shot Z:\tmp\i3.bmp
+quit
+K
+timeout 150 wine "$APP/obsos.exe" --control 'Z:\tmp\ctl.txt' > /out/3b-ime.log 2>&1; r=$?
+t "正常に終了 (コード $r)" test $r = 0
+has() { grep -qF "control eval \"$1\"" /out/3b-ime.log; }
+t "変換中の文字が欄に出る" has "A1:日本"
+t "確定した文字が二重にならない" has "A2:日本語"
+t "絵文字と異体字が欠けない" has "A3:日本語𠮷野家😊"
+t "取り消すと消える" has "A4:日本語𠮷野家😊"
+t "別の場所を押すと確定する" has "B1:かくてい"
+grep -E "control eval|japanese ui font" /out/3b-ime.log
+for i in 1 2 3; do t "画面 ime$i" convert "/tmp/i$i.bmp" "/out/3b-ime$i.png"; done
+
 echo "== 4 上書きインストール"
 echo keep > "$CONF/keep-test.txt"
 wine "$SETUP" /S; r=$?; wineserver -w

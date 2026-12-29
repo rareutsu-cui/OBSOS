@@ -414,6 +414,35 @@ struct View {
     was_fullscreen: bool,
     scale_setting: u32,
     touch: Option<Touch>,
+    /// __ja__: 変換中の文字と、その行き先。
+    composing: Option<(ImeTarget, String)>,
+    /// __ja__: アドレスバーなど、画面側の入力欄の位置(egui)。
+    ui_ime: Option<egui::Rect>,
+    /// __ja__: ページで最後に押した場所。複数行の欄で候補の位置に使う。
+    ime_click: (i32, i32),
+}
+
+/// __ja__: 変換中の文字を受け取っている場所。
+#[derive(Clone)]
+enum ImeTarget {
+    Shell,
+    Page(servo::WebView),
+}
+
+/// __ja__: ページへ変換の進み具合を送る。
+fn compose_page(view: &servo::WebView, state: servo::CompositionState, data: &str) {
+    view.notify_input_event(InputEvent::Ime(servo::ImeEvent::Composition(servo::CompositionEvent { state, data: data.to_string() })));
+}
+
+/// __ja__: 変換を終わらせ、`text` を残す(空なら取り消し)。
+fn finish_composition(target: &ImeTarget, text: &str, events: &mut Vec<egui::Event>) {
+    match target {
+        ImeTarget::Shell => {
+            events.push(egui::Event::Ime(egui::ImeEvent::Commit(text.to_string())));
+            events.push(egui::Event::Ime(egui::ImeEvent::Disabled));
+        }
+        ImeTarget::Page(view) => compose_page(view, servo::CompositionState::End, text),
+    }
 }
 
 impl View {
@@ -444,6 +473,9 @@ impl View {
             was_fullscreen: false,
             scale_setting,
             touch: None,
+            composing: None,
+            ui_ime: None,
+            ime_click: (0, 0),
         }
     }
 }
@@ -838,6 +870,7 @@ pub fn run(open_window: impl FnOnce(&str, u32, u32) -> Option<Rc<Window>>) -> ! 
         chrome: Default::default(),
         background_click: None,
         page_fullscreen: None,
+        ime_fields: Default::default(),
         gpu_available: cfg!(windows),
         gpu_active,
         renderer_name,
@@ -1030,6 +1063,7 @@ pub fn run(open_window: impl FnOnce(&str, u32, u32) -> Option<Rc<Window>>) -> ! 
             let mut scroll_at = win.scroll_at;
             let mut scroll_where = win.scroll_where;
             let mut touch = win.touch.take();
+            let mut composing = win.composing.take();
             while let Some(ev) = (key == scripted_to).then(|| scripted.pop_front()).flatten().or_else(|| window.next_event()) {
                 let k = shell::ui_scale();
                 let (ox, oy, pw, ph) = shell::page_area(&look, window.width(), window.height());
@@ -1097,6 +1131,14 @@ pub fn run(open_window: impl FnOnce(&str, u32, u32) -> Option<Rc<Window>>) -> ! 
                 }
                 WIN_POINTER | WIN_RELEASE => {
                     let pressed = ev.kind == WIN_POINTER;
+                    if pressed {
+                        // 変換中にほかの場所を押したら、見えている文字で確定する。
+                        if let Some((target, text)) = composing.take() {
+                            finish_composition(&target, &text, &mut events);
+                            window.cancel_ime();
+                        }
+                        win.ime_click = (ev.x, ev.y);
+                    }
                     let button = match ev.code {
                         2 => egui::PointerButton::Secondary,
                         3 => egui::PointerButton::Middle,
@@ -1201,6 +1243,49 @@ pub fn run(open_window: impl FnOnce(&str, u32, u32) -> Option<Rc<Window>>) -> ! 
                         scroll_left.0 += dx;
                         scroll_left.1 += dy;
                         scroll_where = mouse;
+                    }
+                }
+                WIN_IME_PREEDIT | WIN_IME_COMMIT => {
+                    let text = window::ime_take(ev.code);
+                    let commit = ev.kind == WIN_IME_COMMIT;
+                    let started = composing.is_some();
+                    let target = composing.take().map(|(target, _)| target).or_else(|| {
+                        let to_shell = blocked || shell.focus_address || ctx.egui_wants_keyboard_input();
+                        if to_shell { Some(ImeTarget::Shell) } else { view.clone().map(ImeTarget::Page) }
+                    });
+                    if let Some(target) = target {
+                        match (commit, started, &target) {
+                            (true, false, ImeTarget::Page(view)) => {
+                                view.notify_input_event(InputEvent::Ime(servo::ImeEvent::Commit(text)));
+                            }
+                            (true, false, ImeTarget::Shell) => events.push(egui::Event::Text(text)),
+                            (true, true, _) => finish_composition(&target, &text, &mut events),
+                            (false, _, _) if text.is_empty() => {
+                                if started {
+                                    if matches!(target, ImeTarget::Shell) {
+                                        events.push(egui::Event::Ime(egui::ImeEvent::Preedit(String::new())));
+                                    }
+                                    finish_composition(&target, "", &mut events);
+                                }
+                            }
+                            (false, _, _) => {
+                                match &target {
+                                    ImeTarget::Shell => {
+                                        if !started {
+                                            events.push(egui::Event::Ime(egui::ImeEvent::Enabled));
+                                        }
+                                        events.push(egui::Event::Ime(egui::ImeEvent::Preedit(text.clone())));
+                                    }
+                                    ImeTarget::Page(view) => {
+                                        if !started {
+                                            compose_page(view, servo::CompositionState::Start, "");
+                                        }
+                                        compose_page(view, servo::CompositionState::Update, &text);
+                                    }
+                                }
+                                composing = Some((target, text));
+                            }
+                        }
                     }
                 }
                 WIN_KEY | WIN_KEYUP => {
@@ -1349,6 +1434,7 @@ pub fn run(open_window: impl FnOnce(&str, u32, u32) -> Option<Rc<Window>>) -> ! 
             win.scroll_at = scroll_at;
             win.scroll_where = scroll_where;
             win.touch = touch;
+            win.composing = composing;
         }
 
         let spin_at = Instant::now();
@@ -1446,6 +1532,26 @@ pub fn run(open_window: impl FnOnce(&str, u32, u32) -> Option<Rc<Window>>) -> ! 
             let window_rc = win.window.clone();
             let window: &Window = &*window_rc;
             win.input |= shell.poll_webui();
+            // __ja__: 日本語入力へ、いまの入力欄の位置を伝える(変わったときだけ届く)。
+            let area = if shell.modal.is_some() || shell.focus_address || win.ctx.egui_wants_keyboard_input() {
+                let k = shell::ui_scale();
+                win.ui_ime.map(|r| ((r.min.x * k) as i32, (r.min.y * k) as i32, (r.width() * k) as i32, (r.height() * k) as i32))
+            } else {
+                shell.active_view().and_then(|w| shell.ime_fields.get(&w.id())).filter(|f| !f.password).map(|f| {
+                    let (ox, oy, ..) = shell::page_area(&win.look, window.width(), window.height());
+                    let (x, y, w, h) = f.rect;
+                    let (x, y) = (x + ox as i32, y + oy as i32);
+                    let (cx, cy) = win.ime_click;
+                    if !f.multiline {
+                        (x, y, w, h)
+                    } else if cx >= x && cx < x + w && cy >= y && cy < y + h {
+                        (cx, cy - 12, 1, 24)
+                    } else {
+                        (x, y, 1, 24)
+                    }
+                })
+            };
+            window.set_ime(area);
             // Настройка масштаба интерфейса поменялась.
             if shell.profile.settings.ui_scale != win.scale_setting {
                 win.scale_setting = shell.profile.settings.ui_scale;
@@ -1488,6 +1594,7 @@ pub fn run(open_window: impl FnOnce(&str, u32, u32) -> Option<Rc<Window>>) -> ! 
                 }
             }
             win.ui_cursor = output.platform_output.cursor_icon;
+            win.ui_ime = output.platform_output.ime.map(|ime| ime.cursor_rect);
             let primitives = win.ctx.tessellate(output.shapes, output.pixels_per_point);
             let count = primitives.len();
             match gpu.as_mut() {

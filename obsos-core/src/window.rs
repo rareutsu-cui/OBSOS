@@ -46,8 +46,28 @@ pub const WIN_RELEASE: u32 = 6;
 pub const WIN_RESIZE: u32 = 7;
 pub const WIN_KEYUP: u32 = 9;
 pub const WIN_WHEEL: u32 = 10;
+/// __ja__: 変換中の文字(空なら取り消し)と、確定した文字。`code` は
+/// `ime_push` が返した番号で、文字列は `ime_take` で受け取る。
+pub const WIN_IME_PREEDIT: u32 = 20;
+pub const WIN_IME_COMMIT: u32 = 21;
 pub const WIN_KEY_NAMED: u32 = 0x0100_0000;
 pub const WIN_WHEEL_MODS: u32 = 0x100;
+
+static IME_TEXTS: std::sync::Mutex<(u32, std::collections::BTreeMap<u32, String>)> =
+    std::sync::Mutex::new((0, std::collections::BTreeMap::new()));
+
+/// __ja__: `WinEvent` には文字列が入らないので、番号を付けて預ける。
+pub fn ime_push(text: String) -> u32 {
+    let mut texts = IME_TEXTS.lock().unwrap_or_else(|e| e.into_inner());
+    texts.0 = texts.0.wrapping_add(1);
+    let id = texts.0;
+    texts.1.insert(id, text);
+    id
+}
+
+pub fn ime_take(id: u32) -> String {
+    IME_TEXTS.lock().unwrap_or_else(|e| e.into_inner()).1.remove(&id).unwrap_or_default()
+}
 
 /// Форма указателя над окном (`WIN_CURSOR_*` freeos).
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -128,6 +148,11 @@ pub trait HostWindow {
     /// Передвинуть окно так, чтобы угол его рамки оказался в точке экрана.
     fn set_position(&self, _x: i32, _y: i32) {}
     fn focus(&self) {}
+    /// __ja__: 文字の入力欄の位置(窓の物理座標 x, y, 幅, 高さ)。`None` は
+    /// 入力欄がない状態で、日本語入力を止める。
+    fn set_ime(&self, _area: Option<(i32, i32, i32, i32)>) {}
+    /// __ja__: 変換中の文字をIME側で捨てさせる(アプリ側では確定済み)。
+    fn cancel_ime(&self) {}
     /// Окно получило ввод с прошлого вызова.
     fn take_focused(&self) -> bool {
         false
@@ -276,6 +301,10 @@ pub trait Platform: Send + Sync {
     fn notice_path(&self) -> String;
     /// Шрифт интерфейса системы (TTF) для оболочки; `None` — встроенный.
     fn ui_font(&self) -> Option<Vec<u8>> {
+        None
+    }
+    /// __ja__: 日本語の文字を補うフォントと、ファイル内の番号(TTC)。
+    fn ui_font_ja(&self) -> Option<(Vec<u8>, u32)> {
         None
     }
 }

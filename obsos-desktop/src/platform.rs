@@ -68,6 +68,36 @@ impl Platform for Desktop {
         std::fs::read(Path::new(&windows).join("Fonts").join("segoeui.ttf")).ok()
     }
 
+    fn ui_font_ja(&self) -> Option<(Vec<u8>, u32)> {
+        // 上から順に、最初に見つかったもの。番号はTTC内の「UI」用の書体。
+        let candidates: Vec<(PathBuf, u32)> = if cfg!(windows) {
+            let windows = std::env::var_os("SystemRoot").unwrap_or_else(|| "C:\\Windows".into());
+            let fonts = Path::new(&windows).join("Fonts");
+            [("YuGothR.ttc", 1), ("YuGothM.ttc", 1), ("meiryo.ttc", 2), ("msgothic.ttc", 1)]
+                .map(|(file, index)| (fonts.join(file), index))
+                .to_vec()
+        } else if cfg!(target_os = "macos") {
+            ["/System/Library/Fonts/ヒラギノ角ゴシック W3.ttc", "/System/Library/Fonts/Hiragino Sans W3.ttc"]
+                .map(|file| (PathBuf::from(file), 0))
+                .to_vec()
+        } else {
+            ["/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc", "/usr/share/fonts/noto-cjk/NotoSansCJK-Regular.ttc"]
+                .map(|file| (PathBuf::from(file), 0))
+                .to_vec()
+        };
+        candidates.into_iter().find_map(|(path, index)| {
+            let data = std::fs::read(&path).ok()?;
+            // 書体の数より大きい番号を渡すと描画側が止まるので、先に確かめる。
+            let count = match data.get(..12)? {
+                [b't', b't', b'c', b'f', _, _, _, _, n @ ..] => u32::from_be_bytes(n.try_into().ok()?),
+                _ => 1,
+            };
+            let index = if index < count { index } else { 0 };
+            println!("browser: japanese ui font {} #{index}", path.display());
+            Some((data, index))
+        })
+    }
+
     fn utc_offset_minutes(&self) -> i32 {
         chrono::Local::now().offset().local_minus_utc() / 60
     }

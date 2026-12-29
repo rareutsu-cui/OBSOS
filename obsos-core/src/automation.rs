@@ -9,6 +9,8 @@
 //! wheel|ctrlwheel <строки> [x y]  прокрутка (вверх — больше нуля)
 //! key <имя> [ctrl] [shift] [alt]     enter esc tab f5 f12 left a 1 …
 //! text <строка>         набрать
+//! preedit [文字]        変換中の文字(空なら取り消し)
+//! commit <文字>         確定した文字
 //! wait <мс>             пауза
 //! waitload [мс]         дождаться конца загрузки (не дольше мс, 15000)
 //! eval <js>             выполнить в странице, ответ — в журнал
@@ -109,8 +111,8 @@ impl Control {
         let (word, rest) = line.split_once(char::is_whitespace).unwrap_or((line.as_str(), ""));
         let rest = rest.trim();
         // Набираемое в журнал не пишется — там бывают пароли.
-        if word == "text" {
-            println!("browser: control text ({} chars)", rest.chars().count());
+        if matches!(word, "text" | "preedit" | "commit") {
+            println!("browser: control {word} ({} chars)", rest.chars().count());
         } else {
             println!("browser: control {line}");
         }
@@ -190,6 +192,11 @@ impl Control {
                 push(WIN_KEY, code, mask, latin as i32);
                 push(WIN_KEYUP, code, mask, latin as i32);
                 self.wait_until = Some(Instant::now() + Duration::from_millis(150));
+            }
+            "preedit" | "commit" => {
+                let kind = if word == "commit" { WIN_IME_COMMIT } else { WIN_IME_PREEDIT };
+                push(kind, ime_push(rest.to_string()), 0, 0);
+                self.wait_until = Some(Instant::now() + Duration::from_millis(200));
             }
             "text" => {
                 for c in rest.chars() {

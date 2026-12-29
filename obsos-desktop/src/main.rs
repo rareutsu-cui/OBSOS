@@ -19,7 +19,7 @@ mod platform;
 surfman::declare_surfman!();
 
 use std::cell::{Cell, RefCell};
-use std::collections::{HashMap, VecDeque};
+use std::collections::{HashMap, HashSet, VecDeque};
 use std::num::NonZeroU32;
 use std::rc::Rc;
 use std::time::Duration;
@@ -27,7 +27,7 @@ use std::time::Duration;
 use obsos_core::window::*;
 use winit::application::ApplicationHandler;
 use winit::dpi::{PhysicalPosition, PhysicalSize};
-use winit::event::{ElementState, MouseButton, MouseScrollDelta, WindowEvent};
+use winit::event::{ElementState, Ime, MouseButton, MouseScrollDelta, WindowEvent};
 use winit::event_loop::{ActiveEventLoop, EventLoop};
 use winit::keyboard::{Key, KeyCode, ModifiersState, NamedKey, PhysicalKey};
 use winit::platform::pump_events::{EventLoopExtPumpEvents, PumpStatus};
@@ -74,6 +74,12 @@ struct Queue {
     focused: bool,
     /// Цикл событий закончился — `WIN_CLOSE` уже в очереди.
     closed: bool,
+    /// __ja__: 変換中の文字がある。
+    composing: bool,
+    /// __ja__: アプリ側で確定済みの変換の残りを、次の変換が始まるまで捨てる。
+    ime_discard: bool,
+    /// __ja__: アプリへ「押した」と伝えたキー。IMEが使ったキーの「離した」は伝えない。
+    down: HashSet<PhysicalKey>,
 }
 
 impl Queue {
@@ -83,6 +89,41 @@ impl Queue {
 
     fn push(&mut self, kind: u32, code: u32, x: i32, y: i32) {
         self.queue.push_back(WinEvent { kind, code, x, y });
+    }
+
+    fn ime(&mut self, kind: u32, text: String) {
+        self.push(kind, ime_push(text), 0, 0);
+    }
+
+    fn ime_event(&mut self, event: Ime) {
+        match event {
+            Ime::Enabled => self.ime_discard = false,
+            _ if self.ime_discard => {}
+            Ime::Preedit(text, _) => {
+                if !text.is_empty() || self.composing {
+                    self.composing = !text.is_empty();
+                    self.ime(WIN_IME_PREEDIT, text);
+                }
+            }
+            Ime::Commit(text) => {
+                // winitは確定の直前に空の変換文字を送る。取り消しと区別するため、
+                // まだ渡していなければ取り除く。
+                if let Some(last) = self.queue.back().filter(|e| e.kind == WIN_IME_PREEDIT).copied() {
+                    let before = ime_take(last.code);
+                    self.queue.pop_back();
+                    if !before.is_empty() {
+                        self.ime(WIN_IME_PREEDIT, before);
+                    }
+                }
+                self.composing = false;
+                self.ime(WIN_IME_COMMIT, text);
+            }
+            Ime::Disabled => {
+                if std::mem::take(&mut self.composing) {
+                    self.ime(WIN_IME_PREEDIT, String::new());
+                }
+            }
+        }
     }
 }
 
@@ -274,9 +315,28 @@ impl Queue {
             }
             WindowEvent::ModifiersChanged(m) => self.mods = m.state(),
             WindowEvent::RedrawRequested | WindowEvent::Occluded(false) | WindowEvent::Focused(true) => self.exposed = true,
+            WindowEvent::Ime(event) => self.ime_event(event),
+            WindowEvent::Focused(false) => self.down.clear(),
             WindowEvent::KeyboardInput { event, .. } => {
+                if event.state == ElementState::Pressed {
+                    // 変換中のキー(Enter、矢印など)はIMEのもの。
+                    if self.composing {
+                        return;
+                    }
+                    // 1回で2文字以上届く入力(文字を送り込むツールなど)。
+                    let plain = !self.mods.control_key() && !self.mods.alt_key() && !self.mods.super_key();
+                    if let Some(text) = event.text.as_deref().filter(|t| plain && t.chars().count() > 1) {
+                        self.ime(WIN_IME_COMMIT, text.to_string());
+                        return;
+                    }
+                }
                 let kind = if event.state == ElementState::Pressed { WIN_KEY } else { WIN_KEYUP };
                 let Some(mut code) = key_code(&event.logical_key, event.text.as_deref()) else { return };
+                if kind == WIN_KEY {
+                    self.down.insert(event.physical_key);
+                } else if !self.down.remove(&event.physical_key) {
+                    return;
+                }
                 let latin = latin(event.physical_key);
                 // Ctrl+буква — управляющий код, как у окна freeos.
                 if self.mods.control_key() && code < WIN_KEY_NAMED {
@@ -347,6 +407,8 @@ struct DesktopWindow {
     width: Cell<u32>,
     height: Cell<u32>,
     cursor: Cell<CursorShape>,
+    /// __ja__: いま日本語入力に伝えてある入力欄の位置。
+    ime: Cell<Option<(i32, i32, i32, i32)>>,
 }
 
 impl DesktopWindow {
@@ -382,6 +444,7 @@ impl DesktopWindow {
             width: Cell::new(size.width.max(1)),
             height: Cell::new(size.height.max(1)),
             cursor: Cell::new(CursorShape::Arrow),
+            ime: Cell::new(None),
         })
     }
 
@@ -537,6 +600,29 @@ impl HostWindow for DesktopWindow {
 
     fn set_position(&self, x: i32, y: i32) {
         self.window.set_outer_position(PhysicalPosition::new(x, y));
+    }
+
+    fn set_ime(&self, area: Option<(i32, i32, i32, i32)>) {
+        let before = self.ime.replace(area);
+        if before == area {
+            return;
+        }
+        if before.is_some() != area.is_some() {
+            self.window.set_ime_allowed(area.is_some());
+        }
+        if let Some((x, y, w, h)) = area {
+            self.window.set_ime_cursor_area(PhysicalPosition::new(x, y), PhysicalSize::new(w.max(1) as u32, h.max(1) as u32));
+        }
+    }
+
+    fn cancel_ime(&self) {
+        self.queue(|q| {
+            q.composing = false;
+            q.ime_discard = true;
+        });
+        // いったん切ると、IMEは変換中の文字を手放す。次の `set_ime` で戻る。
+        self.window.set_ime_allowed(false);
+        self.ime.set(None);
     }
 
     fn focus(&self) {

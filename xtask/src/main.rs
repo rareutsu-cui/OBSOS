@@ -246,6 +246,19 @@ const FONTS_TRAITS_EDITS: &[Edit] = &[Edit {
 }];
 
 const FONTS_EDITS: &[Edit] = &[
+    // __ja__: 日本語のページが中国語の字形で出ないよう、游ゴシックを先に探す。
+    Edit {
+        file: "platform/windows/font_list.rs",
+        old: "families.push(\"Microsoft YaHei\");\n                        families.push(\"Yu Gothic\");",
+        new: "families.push(\"Yu Gothic\");\n                        families.push(\"Microsoft YaHei\");",
+        count: 1,
+    },
+    Edit {
+        file: "platform/windows/font_list.rs",
+        old: "families.push(\"Microsoft JhengHei\");",
+        new: "families.push(\"Yu Gothic\");\n                        families.push(\"Microsoft JhengHei\");",
+        count: 1,
+    },
     Edit {
         file: "Cargo.toml",
         old: "target_os = \"linux\", target_os = \"android\", target_os = \"freebsd\"))'.dependencies.",

@@ -104,11 +104,25 @@ pub fn style(ctx: &egui::Context, look: &Look) {
 
 /// Шрифт системы вместо встроенного в egui (где платформа его даёт).
 pub fn fonts(ctx: &egui::Context) {
-    let Some(data) = crate::window::platform().ui_font() else { return };
+    let (system, ja) = (crate::window::platform().ui_font(), crate::window::platform().ui_font_ja());
+    if system.is_none() && ja.is_none() {
+        return;
+    }
     let mut fonts = egui::FontDefinitions::default();
-    fonts.font_data.insert(String::from("system"), std::sync::Arc::new(egui::FontData::from_owned(data)));
-    if let Some(family) = fonts.families.get_mut(&egui::FontFamily::Proportional) {
-        family.insert(0, String::from("system"));
+    if let Some(data) = system {
+        fonts.font_data.insert(String::from("system"), std::sync::Arc::new(egui::FontData::from_owned(data)));
+        if let Some(family) = fonts.families.get_mut(&egui::FontFamily::Proportional) {
+            family.insert(0, String::from("system"));
+        }
+    }
+    // __ja__: 欧文フォントにない文字だけを日本語フォントで描く。
+    if let Some((data, index)) = ja {
+        let mut data = egui::FontData::from_owned(data);
+        data.index = index;
+        fonts.font_data.insert(String::from("ja"), std::sync::Arc::new(data));
+        for family in fonts.families.values_mut() {
+            family.push(String::from("ja"));
+        }
     }
     ctx.set_fonts(fonts);
 }
