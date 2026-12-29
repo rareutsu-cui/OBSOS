@@ -17,7 +17,7 @@ jobs:
       - uses: actions/checkout@v4
       - run: |
           sudo apt-get update -q >/dev/null; sudo apt-get install -y -q --no-install-recommends xvfb xauth openbox xdotool imagemagick >/dev/null
-          gh run download 52438534815 -R "$GITHUB_REPOSITORY" -n OBSOS-ja-windows-x64 -D dl
+          gh run download 52515935582 -R "$GITHUB_REPOSITORY" -n OBSOS-ja-windows-x64 -D dl
           mv "$(dirname "$(find dl -name obsos.exe)")" app
           docker build -q -t obsos-wine docker/wine
           sh docker/gui/run.sh || true
