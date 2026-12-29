@@ -62,6 +62,7 @@ cat > /tmp/ime.html <<'H'
 <input id="p" type="password" style="position:absolute;left:20px;top:180px;width:400px;height:30px"></html>
 H
 cat > /tmp/ctl.txt <<'K'
+wait 6000
 go file:///Z:/tmp/ime.html
 wait 5000
 click 100 115
@@ -69,19 +70,19 @@ preedit にほん
 preedit 日本
 wait 300
 shot Z:\tmp\i1.bmp
-eval 'A1:'+a.value
+eval 'A1:'+document.getElementById("a").value
 preedit 日本語
 commit 日本語
-eval 'A2:'+a.value
+eval 'A2:'+document.getElementById("a").value
 commit 𠮷野家😊
-eval 'A3:'+a.value
+eval 'A3:'+document.getElementById("a").value
 preedit けす
 preedit
-eval 'A4:'+a.value
+eval 'A4:'+document.getElementById("a").value
 click 100 180
 preedit かくてい
 click 100 115
-eval 'B1:'+b.value
+eval 'B1:'+document.getElementById("b").value
 click 500 58
 key a ctrl
 preedit あどれす
