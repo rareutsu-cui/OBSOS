@@ -16,7 +16,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: |
-          gh run download 52515935582 -R "$GITHUB_REPOSITORY" -n OBSOS-ja-windows-x64 -D dl
+          gh run download 52557024915 -R "$GITHUB_REPOSITORY" -n OBSOS-ja-windows-x64 -D dl
           mv "$(dirname "$(find dl -name obsos.exe)")" app
           docker build -q -t obsos-wine docker/wine
           docker run --rm --shm-size=1g -v "$PWD/app:/app:ro" -v "$PWD/docker/idle/idle.sh:/s.sh:ro" obsos-wine sh /s.sh
