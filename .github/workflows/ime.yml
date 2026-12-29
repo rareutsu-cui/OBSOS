@@ -4,6 +4,12 @@ on:
   push:
     branches: [ja]
     paths: ["docker/ime/**", ".github/workflows/ime.yml"]
+  # Windows版のビルドが終わると windows.yml から呼ばれる
+  workflow_call:
+    inputs:
+      run_id:
+        type: string
+        required: true
 permissions:
   contents: read
   actions: read
@@ -15,9 +21,12 @@ jobs:
       GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ja
       - name: Get OBSOS-ja and Mozkey
         run: |
-          id=$(gh run list -R "$GITHUB_REPOSITORY" -w windows.yml -b ja -s success -L 1 --json databaseId -q '.[0].databaseId')
+          id="${{ inputs.run_id }}"
+          [ -n "$id" ] || id=$(gh run list -R "$GITHUB_REPOSITORY" -w windows.yml -b ja -s success -L 1 --json databaseId -q '.[0].databaseId')
           gh run download "$id" -R "$GITHUB_REPOSITORY" -n OBSOS-ja-setup -D setup
           gh release view -R koyasi777/mozkey --json tagName,assets -q '.tagName,(.assets[]|.name+" "+(.size|tostring))'
           mkdir -p mozkey all

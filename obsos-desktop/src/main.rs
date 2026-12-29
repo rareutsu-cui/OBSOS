@@ -12,6 +12,8 @@
 
 #[cfg(feature = "native-media")]
 mod media;
+#[cfg(windows)]
+mod ime_late;
 mod output;
 mod platform;
 
@@ -49,10 +51,22 @@ impl Handler {
         if let Some(attributes) = self.wanted.take() {
             match event_loop.create_window(attributes) {
                 Ok(w) => {
+                    #[cfg(windows)]
+                    ime_late::attach(u64::from(w.id()) as usize);
                     self.windows.insert(w.id(), Queue::default());
                     self.created = Some(Rc::new(w));
                 }
                 Err(e) => println!("browser: window open failed: {e}"),
+            }
+        }
+    }
+
+    /// __ja__: winitが捨てた確定文字を、届いた窓の列に入れる。
+    #[cfg(windows)]
+    fn late_ime(&mut self) {
+        for (hwnd, text) in ime_late::take() {
+            if let Some(queue) = self.windows.get_mut(&WindowId::from(hwnd as u64)) {
+                queue.ime_event(Ime::Commit(text));
             }
         }
     }
@@ -255,6 +269,11 @@ impl ApplicationHandler for Handler {
     }
 
     fn window_event(&mut self, _event_loop: &ActiveEventLoop, id: WindowId, event: WindowEvent) {
+        // 次の変換が始まる前に、前の確定文字を先に並べる。
+        #[cfg(windows)]
+        if matches!(event, WindowEvent::Ime(Ime::Enabled)) {
+            self.late_ime();
+        }
         if let Some(queue) = self.windows.get_mut(&id) {
             queue.event(event);
         }
@@ -375,6 +394,8 @@ impl Shared {
     fn pump(&self, timeout: Duration) {
         let mut handler = self.handler.borrow_mut();
         let status = self.event_loop.borrow_mut().pump_app_events(Some(timeout), &mut *handler);
+        #[cfg(windows)]
+        handler.late_ime();
         if let PumpStatus::Exit(_) = status {
             for queue in handler.windows.values_mut() {
                 if !std::mem::replace(&mut queue.closed, true) {

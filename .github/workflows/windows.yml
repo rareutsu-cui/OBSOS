@@ -94,3 +94,9 @@ jobs:
     uses: ./.github/workflows/wine.yml
     with:
       run_id: ${{ github.run_id }}
+
+  ime-check:
+    needs: install-check
+    uses: ./.github/workflows/ime.yml
+    with:
+      run_id: ${{ github.run_id }}

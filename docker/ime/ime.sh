@@ -6,6 +6,11 @@ APP="$WINEPREFIX/drive_c/users/obsos/AppData/Local/Programs/OBSOS-ja"
 LOG=/out/obsos.log
 shot() { import -window root "/out/$1.png"; }
 ctl()  { printf '%s\n' "$1" >> /tmp/ctl.txt; }
+fail=0
+want() { # 説明 記録の名前 期待する文字(正規表現)
+  got=$(grep -F "control eval \"$2:" "$LOG" | tail -1 | sed 's/^[^:]*: control eval "[^:]*://; s/"$//')
+  if printf '%s' "$got" | grep -qE "^($3)\$"; then echo "OK   $1: $got"; else echo "NG   $1: 「$got」 期待: $3"; fail=1; fi
+}
 val()  { ctl "eval '$1:'+document.getElementById(\"a\").value"; ctl "eval '$1 ev:'+log.join(' ')"; ctl 'eval log.length=0'; sleep 2; grep -F "control eval \"$1" "$LOG"; }
 clear() { ctl 'eval document.getElementById("a").value=""'; sleep 1; }
 cat > /tmp/p.html <<'H'
@@ -58,6 +63,10 @@ for im in $(ibus list-engine 2>/dev/null | sed -n 's/^ *\([^ ]*\) - .*/\1/p' | g
   xdotool key Return; sleep 1; val "$im 確定"; shot "$im-3-commit"
   xdotool type --delay 120 kyouhaiitenkidesu; sleep 2; xdotool key Return; sleep 1; val "$im 続けて確定"
   xdotool type --delay 120 kesu; sleep 1; xdotool key Escape; sleep 1; xdotool key Escape; sleep 1; val "$im 取り消し"
+  case $im in mozc-jp) next='日本語きょうはいいてんきです';; *) next='日本語.*(今日|きょう).*';; esac
+  want "$im 変換して確定" "$im 確定" '日本語'
+  want "$im 変換せずに続けて確定" "$im 続けて確定" "$next"
+  want "$im Escで取り消し" "$im 取り消し" "$next"
   clear
 done
 stop
@@ -65,14 +74,12 @@ stop
 echo "== D 初回起動 + IBus"
 rm -rf "$WINEPREFIX/drive_c/users/obsos/.config/obsos"
 ibus engine mozc-jp
-export WINEDEBUG=+imm,+ime,+msctf
 start D-first
 grep -q 'click at' "$LOG" || stacks
-xdotool type --delay 150 kyou; sleep 1; ctl 'eval "MARK"'; sleep 1
+xdotool type --delay 150 kyou; sleep 1; 
 xdotool key Return; sleep 2; val "D 変換せず確定"
-echo "-- 確定の前後にWineが送った通知"
-sed -n '/control eval "MARK"/,$p' "$LOG" | grep -aE "IME_|eval|result|commit|composition" | cut -c1-190 | head -70
-stop; export WINEDEBUG=-all
+want "初回起動でも確定できる" "D 変換せず確定" "きょう"
+stop
 
 echo "== C 比較: Wine付属のメモ帳にIBusで打つ"
 ibus engine mozc-jp; wine notepad & sleep 6
@@ -81,6 +88,8 @@ xdotool type --delay 120 nihongo; sleep 2; shot C-notepad; wineserver -k; sleep 
 
 echo "== E Mozkey (Windows版) の登録"
 WINEDEBUG=+msctf,+msi timeout 240 wine msiexec /i "Z:$(ls /mozkey/*.msi)" /qn > /out/mozkey.log 2>&1
-grep -aE "RegisterTIP|EnableTip|InputProcessor|InstallLayout|Custom action.*(return|fail)|returned" /out/mozkey.log | cut -c1-200 | head -40
+grep -av MSI_ParseSQL /out/mozkey.log | grep -aE "msctf|RegisterTIP|EnableTip|InputProcessor|InstallLayout|Custom action.*(return|fail)|returned" | cut -c1-200 | head -40
 wine reg query 'HKLM\Software\Microsoft\CTF\TIP' /s 2>/dev/null | tr -d '\r' | head -20
-true
+
+echo "== 結果: $([ $fail = 0 ] && echo 合格 || echo 不合格)"
+exit $fail
