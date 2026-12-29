@@ -12,7 +12,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        n: [1, 2, 3, 4, 5, 6]
+        n: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
     runs-on: ubuntu-24.04
     timeout-minutes: 35
     env:
@@ -26,4 +26,4 @@ jobs:
           done
           docker build -q -t obsos-wine docker/wine
           mkdir -p out && chmod 777 out
-          docker run --rm --shm-size=1g -v "$PWD/app:/app:ro" -v "$PWD/docker/stress/stress.sh:/s.sh:ro" -v "$PWD/out:/out" $([ $(( ${{ matrix.n }} % 2 )) = 0 ] && echo --cpus=1.5) obsos-wine sh /s.sh
+          docker run --rm --shm-size=1g -v "$PWD/app:/app:ro" -v "$PWD/docker/stress/stress.sh:/s.sh:ro" -v "$PWD/docker/wine/check.sh:/check.sh:ro" -v "$PWD/out:/out" $([ $(( ${{ matrix.n }} % 2 )) = 0 ] && echo --cpus=1.5) obsos-wine sh /s.sh
