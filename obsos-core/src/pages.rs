@@ -15,6 +15,7 @@
 //! Ссылки `obsos://action/…` — команды оболочке (их перехватывает
 //! `request_navigation`, страница никуда не уходит).
 
+use crate::i18n::JA_BUILD;
 use std::future::Future;
 use std::pin::Pin;
 use std::sync::{Arc, Mutex};
@@ -294,7 +295,7 @@ MPL-2.0 text — <a href=\"https://mozilla.org/MPL/2.0/\">mozilla.org/MPL/2.0</a
 <h2>Sync</h2><div class=\"card\">Bookmarks, history, themes and passwords go to your GitHub, GitLab or Bitbucket repository \
 (every sync is a commit, restore points are tags you can roll back to) or to Yandex Disk, Google Drive, WebDAV or a folder. \
 Passwords are encrypted on the device (Argon2id + XChaCha20-Poly1305): the service only sees ciphertext.</div>\
-<h2>What the engine can't do yet</h2><div class=\"card\">{limits}</div>" => "<h1>OBSOS</h1><p class=\"sub\">Open Browser for System Open Source · バージョン {} · 非公式の日本語版</p>\
+<h2>What the engine can't do yet</h2><div class=\"card\">{limits}</div>" => "<h1>OBSOS</h1><p class=\"sub\">Open Browser for System Open Source · バージョン {} · 非公式の日本語版 {JA_BUILD}</p>\
 <div class=\"card\"><b>エンジン</b> ― Servo {} (© The Servo Project Developers, <a href=\"https://servo.org\">servo.org</a>, MPL-2.0)。\
 JavaScriptはSpiderMonkey、描画はWebRenderで、GPUまたはCPU(swgl)を使います (© Mozilla, MPL-2.0)。<br>\
 <b>原作</b> ― OBSOS, © Roman, <a href=\"https://github.com/anomal3/OBSOS\">github.com/anomal3/OBSOS</a> (MITまたはApache-2.0)。<br>\

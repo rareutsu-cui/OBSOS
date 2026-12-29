@@ -385,6 +385,51 @@ fn window_icon() -> Option<winit::window::Icon> {
 }
 
 /// Общий на все окна цикл событий (winit даёт только один).
+/// __ja__: 描画の予約(`WM_PAINT`)が片付かないときの待ち方。
+/// Wineでは、見えない窓の予約が残り、取り出せないのに「届いている」と
+/// 知らせ続けることがある。winitの待機はすぐ戻り、何もしていなくても
+/// 1コアを使い切る。続けて残っているときだけ、描画の予約を除いて待つ。
+#[cfg(windows)]
+mod paint_wait {
+    use std::sync::atomic::{AtomicU32, Ordering};
+    use std::time::Duration;
+
+    #[link(name = "user32")]
+    unsafe extern "system" {
+        fn GetQueueStatus(flags: u32) -> u32;
+        fn MsgWaitForMultipleObjectsEx(count: u32, handles: *const *mut std::ffi::c_void, ms: u32, wake: u32, flags: u32) -> u32;
+    }
+
+    const QS_PAINT: u32 = 0x0020;
+    const QS_ALLINPUT: u32 = 0x04FF;
+    const MWMO_INPUTAVAILABLE: u32 = 0x0004;
+    /// 何回続けて残っていたら「片付かない」とみなすか。
+    const STUCK: u32 = 3;
+
+    static LEFT: AtomicU32 = AtomicU32::new(0);
+
+    /// 必要なら自分で待ち、winitに渡す待ち時間を返す。
+    pub fn before(timeout: Duration) -> Duration {
+        if LEFT.load(Ordering::Relaxed) < STUCK || timeout.is_zero() {
+            return timeout;
+        }
+        let ms = timeout.as_millis().clamp(1, 1000) as u32;
+        // SAFETY: ハンドルは渡さない(個数0)。
+        unsafe { MsgWaitForMultipleObjectsEx(0, std::ptr::null(), ms, QS_ALLINPUT & !QS_PAINT, MWMO_INPUTAVAILABLE) };
+        Duration::ZERO
+    }
+
+    /// 取り出し終えたあとに、描画の予約が残っているかを見る。
+    pub fn after() {
+        // SAFETY: 自分のスレッドの状態を読むだけ。上位16ビットが現在の中身。
+        if (unsafe { GetQueueStatus(QS_PAINT) } >> 16) & QS_PAINT != 0 {
+            LEFT.fetch_add(1, Ordering::Relaxed);
+        } else {
+            LEFT.store(0, Ordering::Relaxed);
+        }
+    }
+}
+
 struct Shared {
     event_loop: RefCell<EventLoop<()>>,
     handler: RefCell<Handler>,
@@ -393,7 +438,11 @@ struct Shared {
 impl Shared {
     fn pump(&self, timeout: Duration) {
         let mut handler = self.handler.borrow_mut();
+        #[cfg(windows)]
+        let timeout = paint_wait::before(timeout);
         let status = self.event_loop.borrow_mut().pump_app_events(Some(timeout), &mut *handler);
+        #[cfg(windows)]
+        paint_wait::after();
         #[cfg(windows)]
         handler.late_ime();
         if let PumpStatus::Exit(_) = status {
@@ -570,6 +619,10 @@ impl HostWindow for DesktopWindow {
 
     fn close(&self) {
         self.window.set_visible(false);
+    }
+
+    fn set_shown(&self, shown: bool) {
+        self.window.set_visible(shown);
     }
 
     fn idle(&self, time: Duration) {

@@ -423,6 +423,12 @@ fn screen(window: &Window, size: dpi::PhysicalSize<u32>, wanted: bool, profile_d
         } else {
             let _ = std::fs::write(&mark, b"1");
             watch_gpu_start(mark.clone());
+            // __ja__: Wineでは、止まったスレッドの窓が画面に残る。準備が
+            // 済むまで隠しておき、開き直したときに窓が2つ見えないようにする。
+            let hidden = win_process::is_wine();
+            if hidden {
+                window.set_shown(false);
+            }
             // __ja__: 自動試験用。ドライバーが応答しない状態をまねる。
             if std::env::var_os("OBSOS_TEST_GPU_HANG").is_some() {
                 loop {
@@ -432,7 +438,11 @@ fn screen(window: &Window, size: dpi::PhysicalSize<u32>, wanted: bool, profile_d
             let hz = window.refresh_hz();
             let vsync: Rc<dyn servo::RefreshDriver> = crate::gpu_ctx::Vsync::new(hz);
             let window_size = dpi::PhysicalSize::new(window.width(), window.height());
-            match crate::gpu_ctx::GpuOutput::new(display, handle, window_size, size, vsync.clone()) {
+            let output = crate::gpu_ctx::GpuOutput::new(display, handle, window_size, size, vsync.clone());
+            if hidden {
+                window.set_shown(true);
+            }
+            match output {
                 Ok((gpu, context)) => {
                     let renderer = gpu.renderer_name();
                     println!("browser: screen {hz} Hz");
@@ -792,7 +802,8 @@ pub fn run(open_window: impl FnOnce(&str, u32, u32) -> Option<Rc<Window>>) -> ! 
         }
     }
     let (width, height) = size.unwrap_or((1024, 700));
-    let Some(window_rc) = open_window(if private { crate::i18n::t("OBSOS — Инкогнито", "OBSOS — Incognito") } else { crate::i18n::t("OBSOS — Браузер", "OBSOS — Browser") }, width, height) else {
+    // __ja__: 言語はまだ決まっていないので、最初の題名は名前だけにする。
+    let Some(window_rc) = open_window("OBSOS", width, height) else {
         std::process::exit(1);
     };
     let window: &Window = &*window_rc;

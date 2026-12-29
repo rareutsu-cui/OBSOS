@@ -102,6 +102,8 @@ pub trait HostWindow {
     /// подряд) и показать его.
     fn present(&self, draw: &mut dyn FnMut(&mut [u32]));
     fn close(&self);
+    /// __ja__: 窓を隠す・出す(GPUの準備中に使う)。
+    fn set_shown(&self, _shown: bool) {}
     /// Пауза витка цикла, когда делать нечего.
     fn idle(&self, time: Duration) {
         std::thread::sleep(time);
