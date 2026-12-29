@@ -1,10 +1,10 @@
-# Windows版を専用のDocker+Wineで起動し、画面とログを残す
-name: Wine check
+# インストーラーを作り、専用のDocker+Wineでインストールを試す
+name: Install check
 
 on:
   push:
     branches: [ja]
-    paths: ["docker/wine/**", ".github/workflows/wine.yml"]
+    paths: ["docker/wine/**", "installer/**", ".github/workflows/wine.yml"]
   workflow_run:
     workflows: ["Windows build"]
     types: [completed]
@@ -33,14 +33,24 @@ jobs:
           gh run download "$id" -R "$GITHUB_REPOSITORY" -n OBSOS-ja-windows-x64 -D dl
           find dl -name obsos.exe
 
+      - name: Build installer
+        run: |
+          sudo apt-get update -q && sudo apt-get install -y -q nsis imagemagick
+          v=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)
+          sh installer/build.sh "$(dirname "$(find dl -name obsos.exe)")" "$v-ja.0" setup/OBSOS-ja-setup.exe
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: OBSOS-ja-setup
+          path: setup/
+
       - name: Build image
         run: docker build -t obsos-wine docker/wine && docker images obsos-wine
 
-      - name: Run in Wine
+      - name: Install test
         run: |
           mkdir -p out && chmod 777 out
-          app=$(dirname "$(find "$PWD/dl" -name obsos.exe)")
-          docker run --rm --shm-size=1g -v "$app:/app:ro" -v "$PWD/out:/out" obsos-wine
+          docker run --rm --shm-size=1g -v "$PWD/setup:/setup:ro" -v "$PWD/out:/out" obsos-wine
 
       - name: Print small screenshots
         if: always()
@@ -54,5 +64,5 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: wine-check
+          name: install-check
           path: out/
