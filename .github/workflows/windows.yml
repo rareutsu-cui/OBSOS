@@ -5,7 +5,17 @@ name: Windows build
 on:
   push:
     branches: [ja]
-    paths-ignore: ["**.md", "docs/**"]
+    # 本体のコードが変わったときだけビルドする(1回約30分)
+    paths:
+      - "obsos-core/**"
+      - "obsos-desktop/**"
+      - "crates/**"
+      - "third_party/**"
+      - "xtask/**"
+      - "patches/**"
+      - "assets/**"
+      - "Cargo.*"
+      - "rust-toolchain.toml"
   workflow_dispatch:
 
 permissions:

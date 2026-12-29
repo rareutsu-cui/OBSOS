@@ -1,0 +1,58 @@
+# Windows版を専用のDocker+Wineで起動し、画面とログを残す
+name: Wine check
+
+on:
+  push:
+    branches: [ja]
+    paths: ["docker/wine/**", ".github/workflows/wine.yml"]
+  workflow_run:
+    workflows: ["Windows build"]
+    types: [completed]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  check:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ja
+
+      - name: Get the latest Windows build
+        run: |
+          id=$(gh run list -R "$GITHUB_REPOSITORY" -w windows.yml -b ja -s success -L 1 --json databaseId -q '.[0].databaseId')
+          echo "Windows build run: $id"
+          gh run download "$id" -R "$GITHUB_REPOSITORY" -n OBSOS-ja-windows-x64 -D dl
+          find dl -name obsos.exe
+
+      - name: Build image
+        run: docker build -t obsos-wine docker/wine && docker images obsos-wine
+
+      - name: Run in Wine
+        run: |
+          mkdir -p out && chmod 777 out
+          app=$(dirname "$(find "$PWD/dl" -name obsos.exe)")
+          docker run --rm --shm-size=1g -v "$app:/app:ro" -v "$PWD/out:/out" obsos-wine
+
+      - name: Print small screenshots
+        if: always()
+        run: |
+          for f in out/*.png; do
+            [ -f "$f" ] || continue
+            convert "$f" -resize 900x -colors 64 /tmp/s.png 2>/dev/null || cp "$f" /tmp/s.png
+            echo "PNG-BEGIN $(basename "$f")"; base64 -w 2000 /tmp/s.png; echo PNG-END
+          done
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: wine-check
+          path: out/
