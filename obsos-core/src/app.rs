@@ -306,7 +306,8 @@ static LOOP_TICKS: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::
 /// 最初の画面が出て印が消えたら、見張りは終わる。
 #[cfg_attr(not(windows), allow(dead_code))]
 fn watch_gpu_start(mark: std::path::PathBuf) {
-    const LIMIT: Duration = Duration::from_secs(25);
+    const LIMIT: Duration = Duration::from_secs(20);
+    let main_thread = win_process::open_this_thread();
     let spawned = std::thread::Builder::new().name("gpu-watch".into()).spawn(move || {
         let (mut seen, mut since) = (LOOP_TICKS.load(Ordering::Relaxed), Instant::now());
         while mark.exists() {
@@ -319,7 +320,7 @@ fn watch_gpu_start(mark: std::path::PathBuf) {
                 println!("browser: gpu did not answer: restarting with software rendering");
                 let started = std::process::Command::new(exe).arg("--swgl").args(std::env::args_os().skip(1)).spawn();
                 match started {
-                    Ok(_) => end_now(),
+                    Ok(child) => hand_over(child, main_thread),
                     Err(e) => println!("browser: restart failed: {e}"),
                 }
                 return;
@@ -331,20 +332,80 @@ fn watch_gpu_start(mark: std::path::PathBuf) {
     }
 }
 
-/// __ja__: ただちに終了する。通常の終了処理は、止まったドライバーを待って
-/// 終わらないことがある。
-fn end_now() -> ! {
-    #[cfg(windows)]
-    {
-        #[link(name = "kernel32")]
-        extern "system" {
-            fn GetCurrentProcess() -> *mut std::ffi::c_void;
-            fn TerminateProcess(process: *mut std::ffi::c_void, code: u32) -> i32;
-        }
-        // SAFETY: 自分自身の疑似ハンドルを渡すだけ。
-        unsafe { TerminateProcess(GetCurrentProcess(), 0) };
+/// __ja__: 開き直した側に交代する。通常の終了処理は、止まったドライバーを
+/// 待って終わらないことがあるので使わない。
+/// Wineでは、最初のプロセスが終わるとコンテナ(Docker)や `wine` コマンドごと
+/// 終わり、開き直した側も消える。そこで止まった画面だけを閉じ、相手が
+/// 終わるまで待つ。
+fn hand_over(mut child: std::process::Child, main_thread: usize) -> ! {
+    let mut code = 0;
+    if win_process::is_wine() {
+        // 止まったスレッドを終わらせると、その窓も消える。
+        win_process::end_thread(main_thread);
+        code = child.wait().ok().and_then(|s| s.code()).unwrap_or(0);
     }
-    std::process::exit(0)
+    win_process::end_now(code)
+}
+
+#[cfg(windows)]
+mod win_process {
+    use std::ffi::c_void;
+
+    #[link(name = "kernel32")]
+    extern "system" {
+        fn GetCurrentProcess() -> *mut c_void;
+        fn TerminateProcess(process: *mut c_void, code: u32) -> i32;
+        fn GetCurrentThreadId() -> u32;
+        fn OpenThread(access: u32, inherit: i32, id: u32) -> *mut c_void;
+        fn TerminateThread(thread: *mut c_void, code: u32) -> i32;
+        fn GetModuleHandleA(name: *const u8) -> *mut c_void;
+        fn GetProcAddress(module: *mut c_void, name: *const u8) -> *mut c_void;
+    }
+
+    const THREAD_TERMINATE: u32 = 1;
+
+    /// 呼び出したスレッドを、あとで終わらせるためのハンドル(失敗なら0)。
+    pub fn open_this_thread() -> usize {
+        // SAFETY: 自分のスレッド番号からハンドルを得るだけ。
+        unsafe { OpenThread(THREAD_TERMINATE, 0, GetCurrentThreadId()) as usize }
+    }
+
+    pub fn end_thread(thread: usize) {
+        if thread != 0 {
+            // SAFETY: このあとは子の終了を待って自分も終わるだけなので、
+            // 止まったスレッドが持つロックは使わない。
+            unsafe { TerminateThread(thread as *mut c_void, 0) };
+        }
+    }
+
+    /// Wineだけが持つ関数の有無で見分ける。
+    pub fn is_wine() -> bool {
+        // SAFETY: 名前はどちらもNUL終端。
+        unsafe {
+            let ntdll = GetModuleHandleA(c"ntdll.dll".as_ptr().cast());
+            !ntdll.is_null() && !GetProcAddress(ntdll, c"wine_get_version".as_ptr().cast()).is_null()
+        }
+    }
+
+    pub fn end_now(code: i32) -> ! {
+        // SAFETY: 自分自身の疑似ハンドルを渡すだけ。
+        unsafe { TerminateProcess(GetCurrentProcess(), code as u32) };
+        std::process::exit(code)
+    }
+}
+
+#[cfg(not(windows))]
+mod win_process {
+    pub fn open_this_thread() -> usize {
+        0
+    }
+    pub fn end_thread(_: usize) {}
+    pub fn is_wine() -> bool {
+        false
+    }
+    pub fn end_now(code: i32) -> ! {
+        std::process::exit(code)
+    }
 }
 
 /// Видеокартой (Windows, настройка «рисовать видеокартой», без ключа
@@ -1038,6 +1099,8 @@ pub fn run(open_window: impl FnOnce(&str, u32, u32) -> Option<Rc<Window>>) -> ! 
     let mut order: Vec<u32> = vec![0];
     // Окно, которому идут команды и ввод сценария.
     let mut target: Option<u32> = None;
+    // __ja__: 最後に画面が動いた時刻。しばらく動かなければ見回りの間隔を広げる。
+    let mut last_active = Instant::now();
 
     'run: loop {
         let mut requests: Vec<Request> = Vec::new();
@@ -1859,7 +1922,13 @@ pub fn run(open_window: impl FnOnce(&str, u32, u32) -> Option<Rc<Window>>) -> ! 
         }
         // Пауза прерывается и вводом, и будильником Servo.
         let scrolling = vsync.is_none() && views.iter().any(|v| v.scroll_left != (0.0, 0.0));
-        let mut pause = Duration::from_millis(if page_fresh || scrolling { 1 } else { 5 });
+        // __ja__: 入力とServoの知らせは待機を中断させるので、静かなときに
+        // 5ミリ秒ごとに見回る必要はない(Wineではそれだけで1コアを使い切る)。
+        if page_fresh || scrolling || views.iter().any(|v| v.ui_drawn) {
+            last_active = Instant::now();
+        }
+        let quiet = last_active.elapsed() >= Duration::from_millis(300);
+        let mut pause = Duration::from_millis(if page_fresh || scrolling { 1 } else if quiet { 100 } else { 5 });
         for due in views.iter().filter_map(|v| v.ui_due) {
             pause = pause.min(due.saturating_duration_since(Instant::now()));
         }

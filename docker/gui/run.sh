@@ -17,3 +17,16 @@ timeout 40 docker run --rm --name obsos-gui --network none --shm-size=1g \
 sleep 28; mkdir -p out; import -window root out/gui.png; cut -c1-180 gui.log | head -40
 xdotool search --onlyvisible --name OBSOS getwindowname
 docker stop -t 2 obsos-gui
+echo "== GPUの準備で止まったとき(コンテナの最初のプロセスとして起動)"
+docker run -d --name obsos-hang --network none --shm-size=1g \
+  --hostname "$(hostname)" \
+  -e DISPLAY -e XAUTHORITY=/tmp/.Xauthority -e XMODIFIERS=@im=ibus -e LIBGL_ALWAYS_SOFTWARE=1 \
+  -v /tmp/.X11-unix:/tmp/.X11-unix:ro -v "$XAUTHORITY":/tmp/.Xauthority:ro -v "$PWD/app":/app:ro \
+  obsos-wine wine /app/obsos.exe --env OBSOS_TEST_GPU_HANG=1 obsos://newtab
+sleep 55
+docker logs obsos-hang 2>&1 | grep -E 'gpu|renderer|title' | cut -c1-160
+echo "windows: $(xdotool search --onlyvisible --name OBSOS | wc -l)"
+xdotool search --onlyvisible --name OBSOS getwindowname
+docker stats --no-stream obsos-hang
+[ "$(docker inspect -f '{{.State.Running}}' obsos-hang)" = true ] && [ "$(xdotool search --onlyvisible --name OBSOS | wc -l)" = 1 ] && echo "OK   コンテナでも開き直せる" || echo "NG   コンテナでも開き直せる"
+docker rm -f obsos-hang
