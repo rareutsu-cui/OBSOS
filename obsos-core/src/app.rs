@@ -695,6 +695,8 @@ pub fn run(open_window: impl FnOnce(&str, u32, u32) -> Option<Rc<Window>>) -> ! 
     let profile = if private { Profile::open_private() } else { Profile::open(&profile_name) };
     // Язык — сразу, чтобы первые подсказки и окна были на нём.
     crate::i18n::apply(&profile.settings.language);
+    // __ja__: エンジンのエラー画面にも言語を伝える。Servoのスレッドが動く前なので安全。
+    std::env::set_var("OBSOS_LANG", crate::i18n::code());
     let blocker = Rc::new(RefCell::new(blocker::Blocker::load(&profile.dir, profile.settings.block_ads)));
     let downloads = Rc::new(downloads::Downloads::new());
     println!("browser: profile {} ({}), device {}", profile.name, profile.dir.display(), profile.settings.device);

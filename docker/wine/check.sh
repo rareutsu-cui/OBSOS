@@ -43,13 +43,14 @@ cat > /tmp/page.html <<'H'
 <p>字形の確認: 直 骨 角 誤 今 令 海</p><input value="入力欄"></html>
 H
 launch() {
-  printf 'wait 6000\nshot Z:\\tmp\\s1.bmp\ngo file:///Z:/tmp/page.html\nwait 5000\neval document.title\nshot Z:\\tmp\\s2.bmp\ngo obsos://settings\nwait 5000\neval document.title\nshot Z:\\tmp\\s3.bmp\ngo obsos://demo\nwait 5000\nshot Z:\\tmp\\s4.bmp\nkey f alt\nwait 1500\nshot Z:\\tmp\\s5.bmp\nquit\n' > /tmp/ctl.txt
+  printf 'wait 6000\nshot Z:\\tmp\\s1.bmp\ngo file:///Z:/tmp/page.html\nwait 5000\neval document.title\nshot Z:\\tmp\\s2.bmp\ngo http://127.0.0.1:9/\nwait 3000\neval document.title\ngo obsos://settings\nwait 5000\neval document.title\nshot Z:\\tmp\\s3.bmp\ngo obsos://demo\nwait 5000\nshot Z:\\tmp\\s4.bmp\nkey f alt\nwait 1500\nshot Z:\\tmp\\s5.bmp\nquit\n' > /tmp/ctl.txt
   timeout 150 wine "$APP/obsos.exe" --control 'Z:\tmp\ctl.txt' > "/out/$1.log" 2>&1
 }
 launch 3-launch; r=$?
 t "起動して正常に終了 (コード $r)" test $r = 0
 t "ページを開けた" grep -q 'eval "日本語テスト"' /out/3-launch.log
 t "日本語のWindowsでは最初から日本語" grep -q 'eval "設定"' /out/3-launch.log
+t "エラー画面が日本語" grep -q 'eval "ページを開けません"' /out/3-launch.log
 tnot "文字を描けないフォント不足がない" grep -q 'Could not find font' /out/3-launch.log
 i=0; for s in start page settings demo menu; do i=$((i+1)); t "画面 $s" convert "/tmp/s$i.bmp" "/out/3-$s.png"; done
 grep -E "gpu|renderer|panic|ERROR" /out/3-launch.log | cut -c1-200

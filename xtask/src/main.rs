@@ -38,6 +38,13 @@ struct Krate {
 }
 
 const SCRIPT_EDITS: &[Edit] = &[
+    // __ja__: エラー画面の日本語化。
+    Edit {
+        file: "dom/servoparser/mod.rs",
+        old: "let parser = document\n                .get_current_parser()\n                .expect(\"Must have a parser for errors\");",
+        new: "// __ja__: エンジンのエラー画面を日本語にする(言語は起動時に決まる)。\n            let page = if std::env::var(\"OBSOS_LANG\").is_ok_and(|l| l == \"ja\") {\n                [\n                    (\"<html>\\n<head>\", \"<html lang=\\\"ja\\\">\\n<head>\"),\n                    (\"<title>Error loading page</title>\", \"<title>ページを開けません</title>\"),\n                    (\n                        \"<p>Could not load the requested page: \",\n                        \"<h2>ページを開けませんでした</h2><p>通信がつながっているか、アドレスが正しいかを確かめてください。</p><p>理由: \",\n                    ),\n                    (\"<title>Certificate error</title>\", \"<title>証明書のエラー</title>\"),\n                    (\">Go back (recommended)<\", \">戻る(推奨)<\"),\n                    (\">Allow certificate temporarily<\", \">この証明書を一時的に許可<\"),\n                    (\"<p>Servo crashed!</p>\", \"<p>ページの処理が異常終了しました。</p>\"),\n                    (\">Reload</button>\", \">再読み込み</button>\"),\n                ]\n                .iter()\n                .fold(page, |page, (en, ja)| page.replacen(en, ja, 1))\n            } else {\n                page\n            };\n            let parser = document\n                .get_current_parser()\n                .expect(\"Must have a parser for errors\");",
+        count: 1,
+    },
     Edit {
         file: "dom/media/mediadevices.rs",
         old: "    /// <https://w3c.github.io/mediacapture-main/#dom-mediadevices-enumeratedevices>\n",
