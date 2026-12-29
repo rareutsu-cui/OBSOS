@@ -1,0 +1,25 @@
+# ホストの画面にWineの窓を出す手順の確認
+name: GUI check
+on:
+  push:
+    branches: [ja]
+    paths: ["docker/gui/**", ".github/workflows/gui.yml"]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          sudo apt-get update -q >/dev/null; sudo apt-get install -y -q --no-install-recommends xvfb xauth openbox xdotool imagemagick >/dev/null
+          gh run download 52438534815 -R "$GITHUB_REPOSITORY" -n OBSOS-ja-windows-x64 -D dl
+          mv "$(dirname "$(find dl -name obsos.exe)")" app
+          docker build -q -t obsos-wine docker/wine
+          sh docker/gui/run.sh || true
+          convert out/gui.png -resize 900x -colors 64 /tmp/s.png
+          echo "PNG-BEGIN gui.png"; base64 -w 2000 /tmp/s.png; echo PNG-END
