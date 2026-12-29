@@ -678,6 +678,15 @@ fn fine_timer() {
 #[cfg(not(windows))]
 fn fine_timer() {}
 
+/// __ja__: システムのフォント一覧を、終了まで1つ持ち続ける。
+/// Wineのdwriteは一覧を参照数なしで覚えており、最後の利用者が手放すのと同時に
+/// 別のスレッドが取りに行くと、空のポインターを読んで落ちる(起動直後の約1〜2%)。
+/// 1つ持っていれば一覧は消えない。Servoのスレッドが動く前に呼ぶこと。
+#[cfg(windows)]
+fn hold_system_fonts() {
+    std::mem::forget(dwrote::FontCollection::system());
+}
+
 fn main() {
     // Дом OBSOS (профили — `<дом>/.config/obsos`, загрузки — `<дом>/Downloads`):
     // на Windows `HOME` обычно нет — папка пользователя.
@@ -690,6 +699,8 @@ fn main() {
     // До первой строки журнала.
     output::setup();
     fine_timer();
+    #[cfg(windows)]
+    hold_system_fonts();
     obsos_core::window::install(Box::new(platform::Desktop::new()));
     obsos_core::run(|title, width, height| DesktopWindow::open(title, width, height).map(|w| Rc::new(w) as Rc<Window>))
 }

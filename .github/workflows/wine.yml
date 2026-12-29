@@ -39,7 +39,7 @@ jobs:
         run: |
           sudo apt-get update -q && sudo apt-get install -y -q nsis imagemagick
           v=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)
-          sh installer/build.sh "$(dirname "$(find dl -name obsos.exe)")" "$v-ja.001.3" setup/OBSOS-ja-setup.exe
+          sh installer/build.sh "$(dirname "$(find dl -name obsos.exe)")" "$v-ja.001.4" setup/OBSOS-ja-setup.exe
 
       - uses: actions/upload-artifact@v4
         with:

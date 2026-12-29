@@ -5818,6 +5818,7 @@ dependencies = [
  "arboard",
  "chrono",
  "cpal",
+ "dwrote",
  "obsos-core",
  "png",
  "rfd",
