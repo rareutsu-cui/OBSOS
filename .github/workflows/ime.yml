@@ -26,6 +26,8 @@ jobs:
       - name: Get OBSOS-ja and Mozkey
         run: |
           id="${{ inputs.run_id }}"
+          # docker/ime/BUILD に番号があれば、その版を試す
+          [ -n "$id" ] || id=$(cat docker/ime/BUILD 2>/dev/null)
           [ -n "$id" ] || id=$(gh run list -R "$GITHUB_REPOSITORY" -w windows.yml -b ja -s success -L 1 --json databaseId -q '.[0].databaseId')
           gh run download "$id" -R "$GITHUB_REPOSITORY" -n OBSOS-ja-setup -D setup
           gh release view -R koyasi777/mozkey --json tagName,assets -q '.tagName,(.assets[]|.name+" "+(.size|tostring))'
