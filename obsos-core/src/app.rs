@@ -427,6 +427,8 @@ struct View {
 enum ImeTarget {
     Shell,
     Page(servo::WebView),
+    /// contenteditable: Servoが変換途中の表示に未対応なので、確定した文字だけ渡す。
+    PageCommit(servo::WebView),
 }
 
 /// __ja__: ページへ変換の進み具合を送る。
@@ -434,14 +436,25 @@ fn compose_page(view: &servo::WebView, state: servo::CompositionState, data: &st
     view.notify_input_event(InputEvent::Ime(servo::ImeEvent::Composition(servo::CompositionEvent { state, data: data.to_string() })));
 }
 
-/// __ja__: 変換を終わらせ、`text` を残す(空なら取り消し)。
-fn finish_composition(target: &ImeTarget, text: &str, events: &mut Vec<egui::Event>) {
+/// __ja__: 変換を終わらせ、`text` を残す(空なら取り消し)。`shown` は最後に見せた文字。
+fn finish_composition(target: &ImeTarget, shown: &str, text: &str, events: &mut Vec<egui::Event>) {
     match target {
         ImeTarget::Shell => {
             events.push(egui::Event::Ime(egui::ImeEvent::Commit(text.to_string())));
             events.push(egui::Event::Ime(egui::ImeEvent::Disabled));
         }
-        ImeTarget::Page(view) => compose_page(view, servo::CompositionState::End, text),
+        ImeTarget::Page(view) => {
+            // Servoは終了時の文字を見ないので、違うときは先に置き換える。
+            if shown != text {
+                compose_page(view, servo::CompositionState::Update, text);
+            }
+            compose_page(view, servo::CompositionState::End, text);
+        }
+        ImeTarget::PageCommit(view) => {
+            if !text.is_empty() {
+                view.notify_input_event(InputEvent::Ime(servo::ImeEvent::Commit(text.to_string())));
+            }
+        }
     }
 }
 
@@ -1134,7 +1147,7 @@ pub fn run(open_window: impl FnOnce(&str, u32, u32) -> Option<Rc<Window>>) -> ! 
                     if pressed {
                         // 変換中にほかの場所を押したら、見えている文字で確定する。
                         if let Some((target, text)) = composing.take() {
-                            finish_composition(&target, &text, &mut events);
+                            finish_composition(&target, &text, &text, &mut events);
                             window.cancel_ime();
                         }
                         win.ime_click = (ev.x, ev.y);
@@ -1249,23 +1262,29 @@ pub fn run(open_window: impl FnOnce(&str, u32, u32) -> Option<Rc<Window>>) -> ! 
                     let text = window::ime_take(ev.code);
                     let commit = ev.kind == WIN_IME_COMMIT;
                     let started = composing.is_some();
+                    let shown = composing.as_ref().map(|(_, shown)| shown.clone()).unwrap_or_default();
                     let target = composing.take().map(|(target, _)| target).or_else(|| {
                         let to_shell = blocked || shell.focus_address || ctx.egui_wants_keyboard_input();
-                        if to_shell { Some(ImeTarget::Shell) } else { view.clone().map(ImeTarget::Page) }
+                        if to_shell {
+                            return Some(ImeTarget::Shell);
+                        }
+                        let field = view.as_ref().and_then(|v| shell.ime_fields.get(&v.id()));
+                        let rich = field.is_some_and(|f| f.control.is_none());
+                        view.clone().map(if rich { ImeTarget::PageCommit } else { ImeTarget::Page })
                     });
                     if let Some(target) = target {
                         match (commit, started, &target) {
-                            (true, false, ImeTarget::Page(view)) => {
+                            (true, false, ImeTarget::Page(view) | ImeTarget::PageCommit(view)) => {
                                 view.notify_input_event(InputEvent::Ime(servo::ImeEvent::Commit(text)));
                             }
                             (true, false, ImeTarget::Shell) => events.push(egui::Event::Text(text)),
-                            (true, true, _) => finish_composition(&target, &text, &mut events),
+                            (true, true, _) => finish_composition(&target, &shown, &text, &mut events),
                             (false, _, _) if text.is_empty() => {
                                 if started {
                                     if matches!(target, ImeTarget::Shell) {
                                         events.push(egui::Event::Ime(egui::ImeEvent::Preedit(String::new())));
                                     }
-                                    finish_composition(&target, "", &mut events);
+                                    finish_composition(&target, &shown, "", &mut events);
                                 }
                             }
                             (false, _, _) => {
@@ -1282,6 +1301,7 @@ pub fn run(open_window: impl FnOnce(&str, u32, u32) -> Option<Rc<Window>>) -> ! 
                                         }
                                         compose_page(view, servo::CompositionState::Update, &text);
                                     }
+                                    ImeTarget::PageCommit(_) => {}
                                 }
                                 composing = Some((target, text));
                             }

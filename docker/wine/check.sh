@@ -59,7 +59,8 @@ cat > /tmp/ime.html <<'H'
 <!doctype html><html lang="ja"><meta charset="utf-8"><title>入力</title>
 <input id="a" style="position:absolute;left:20px;top:20px;width:400px;height:30px">
 <textarea id="b" style="position:absolute;left:20px;top:80px;width:400px;height:80px"></textarea>
-<input id="p" type="password" style="position:absolute;left:20px;top:180px;width:400px;height:30px"></html>
+<input id="p" type="password" style="position:absolute;left:20px;top:180px;width:400px;height:30px">
+<div id="c" contenteditable style="position:absolute;left:20px;top:230px;width:400px;height:60px;border:1px solid"></div></html>
 H
 cat > /tmp/ctl.txt <<'K'
 wait 6000
@@ -79,10 +80,20 @@ eval 'A3:'+document.getElementById("a").value
 preedit けす
 preedit
 eval 'A4:'+document.getElementById("a").value
+preedit へんかん
+commit 変換
+eval 'A5:'+document.getElementById("a").value
 click 100 180
 preedit かくてい
 click 100 115
 eval 'B1:'+document.getElementById("b").value
+click 100 340
+wait 500
+preedit ほん
+preedit 本文
+commit 本文
+wait 300
+eval 'C1:'+document.getElementById("c").textContent
 click 500 58
 key a ctrl
 preedit あどれす
@@ -100,8 +111,10 @@ t "変換中の文字が欄に出る" has "A1:日本"
 t "確定した文字が二重にならない" has "A2:日本語"
 t "絵文字と異体字が欠けない" has "A3:日本語𠮷野家😊"
 t "取り消すと消える" has "A4:日本語𠮷野家😊"
+t "変換表示と違う文字でも正しく確定する" has "A5:日本語𠮷野家😊変換"
 t "別の場所を押すと確定する" has "B1:かくてい"
-grep -E "control eval|japanese ui font" /out/3b-ime.log
+t "記事の編集欄(contenteditable)でも二重にならない" has "C1:本文"
+grep -E "control eval \"|japanese ui font" /out/3b-ime.log
 for i in 1 2 3; do t "画面 ime$i" convert "/tmp/i$i.bmp" "/out/3b-ime$i.png"; done
 
 echo "== 4 上書きインストール"

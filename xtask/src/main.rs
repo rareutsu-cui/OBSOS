@@ -246,6 +246,13 @@ const FONTS_TRAITS_EDITS: &[Edit] = &[Edit {
 }];
 
 const FONTS_EDITS: &[Edit] = &[
+    // __ja__: 「𠮷」など、追加漢字面の文字。
+    Edit {
+        file: "platform/windows/font_list.rs",
+        old: "        _ => {},\n    }\n\n    families.push(\"Arial Unicode MS\");",
+        new: "        2 => {\n            families.push(\"Yu Gothic\");\n            families.push(\"MS Gothic\");\n        },\n\n        _ => {},\n    }\n\n    families.push(\"Arial Unicode MS\");",
+        count: 1,
+    },
     // __ja__: 日本語のページが中国語の字形で出ないよう、游ゴシックを先に探す。
     Edit {
         file: "platform/windows/font_list.rs",
