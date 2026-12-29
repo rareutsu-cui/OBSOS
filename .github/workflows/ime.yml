@@ -1,0 +1,45 @@
+# 本物のIME(Meltype、Mozc、Mozkey)をWineの中のOBSOS-jaで試す
+name: IME check
+on:
+  push:
+    branches: [ja]
+    paths: ["docker/ime/**", ".github/workflows/ime.yml"]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  ime:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Get OBSOS-ja and Mozkey
+        run: |
+          id=$(gh run list -R "$GITHUB_REPOSITORY" -w windows.yml -b ja -s success -L 1 --json databaseId -q '.[0].databaseId')
+          gh run download "$id" -R "$GITHUB_REPOSITORY" -n OBSOS-ja-setup -D setup
+          gh release view -R koyasi777/mozkey --json tagName,assets -q '.tagName,(.assets[]|.name+" "+(.size|tostring))'
+          mkdir -p mozkey all
+          gh release download -R koyasi777/mozkey -D all -p '*.msi' -p '*.exe' || true
+          f=$(ls all | grep -iE '(x64|64)' | grep -viE 'arm' | head -1); [ -n "$f" ] || f=$(ls all | grep -vi arm | head -1)
+          mv "all/$f" mozkey/; ls -l all mozkey
+      - run: docker build -q -t obsos-wine docker/wine && docker build -t obsos-ime docker/ime
+      - name: Type with real IMEs
+        run: |
+          mkdir -p out && chmod 777 out
+          docker run --rm --shm-size=1g -v "$PWD/setup:/setup:ro" -v "$PWD/mozkey:/mozkey:ro" -v "$PWD/out:/out" obsos-ime
+      - name: Print small screenshots
+        if: always()
+        run: |
+          sudo apt-get install -y -q imagemagick >/dev/null
+          for f in out/*.png; do
+            [ -f "$f" ] || continue
+            convert "$f" -resize 900x -colors 64 /tmp/s.png
+            echo "PNG-BEGIN $(basename "$f")"; base64 -w 2000 /tmp/s.png; echo PNG-END
+          done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ime-check
+          path: out/
