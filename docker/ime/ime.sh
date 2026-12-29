@@ -14,21 +14,41 @@ cat > /tmp/p.html <<'H'
 <script>var log=[];['compositionstart','compositionupdate','compositionend','input','keydown'].forEach(function(n){
 addEventListener(n,function(e){log.push(n.replace('composition','c-')+'='+(e.data||e.key||''))},true)})</script></html>
 H
-openbox & 
-fcitx5 -d --verbose=default=3 > /out/fcitx.log 2>&1; sleep 4
-echo "== バージョン"; wine --version; dpkg-query -W fcitx5 fcitx5-mozc meltype
+openbox &
+echo "== バージョン"; wine --version; dpkg-query -W ibus ibus-mozc meltype
 wine /setup/OBSOS-ja-setup.exe /S; wineserver -w
-start() {
+start() { # 名前
+  LOG=/out/$1.log
   : > /tmp/ctl.txt; ctl 'wait 6000'; ctl 'go file:///Z:/tmp/p.html'; ctl 'wait 4000'; ctl 'click 200 115'
   wine "$APP/obsos.exe" --control 'Z:\tmp\ctl.txt' > "$LOG" 2>&1 &
   sleep 22
   xdotool search --onlyvisible --name 'OBSOS' windowactivate 2>/dev/null; sleep 1
+  shot "$1"
+  echo "-- $1 の記録"; tail -n 12 "$LOG" | cut -c1-200
 }
-start; shot 0-ready
-xdotool type --delay 80 abc; sleep 1; val "英字"; clear
-for im in mozc meltype; do
-  echo "== $im (Linux版) → Wine → OBSOS-ja"
-  fcitx5-remote -s $im; sleep 2; echo "いまのIME: $(fcitx5-remote -n)"
+stop() { ctl quit; sleep 5; wineserver -k; sleep 2; }
+stacks() {
+  echo "-- 止まっている場所"
+  pid=$(wine winedbg --command "info proc" 2>/dev/null | tr -d '\r' | awk "/obsos.exe/{print \$1; exit}" | tr -d '>=')
+  echo "pid $pid"
+  timeout 90 wine winedbg --command "bt all" "0x$pid" 2>/dev/null | tr -d '\r' | grep -vE '^$' | cut -c1-170 | head -90
+}
+
+echo "== A IMEなし(初回起動)"
+(unset XMODIFIERS; start A-noime; xdotool type --delay 80 abc; sleep 1; val "A")
+stop
+
+echo "== B IBusあり"
+ibus-daemon -drx > /out/ibus.log 2>&1; sleep 5
+ps ax | grep -i ibus | grep -v grep | cut -c1-120
+ibus list-engine 2>/dev/null | grep -iE "mozc|meltype"
+ibus engine xkb:us::eng; echo "engine: $(ibus engine)"
+start B-ibus
+grep -q 'click' "$LOG" || stacks
+xdotool type --delay 80 abc; sleep 1; val "B"; clear
+for im in $(ibus list-engine 2>/dev/null | sed -n 's/^ *\([^ ]*\) - .*/\1/p' | grep -iE '^(mozc-jp|.*meltype.*)$'); do
+  echo "== $im → IBus → Wine → OBSOS-ja"
+  ibus engine "$im"; sleep 2; echo "いまのIME: $(ibus engine)"
   xdotool type --delay 120 nihongo; sleep 2; shot "$im-1-typing"; val "$im 入力中"
   xdotool key space; sleep 2; shot "$im-2-convert"; val "$im 変換"
   xdotool key Return; sleep 1; val "$im 確定"; shot "$im-3-commit"
@@ -36,18 +56,10 @@ for im in mozc meltype; do
   xdotool type --delay 120 kesu; sleep 1; xdotool key Escape; sleep 1; xdotool key Escape; sleep 1; val "$im 取り消し"
   clear
 done
-ctl quit; sleep 5; wineserver -k; fcitx5-remote -e; sleep 1
+stop
 
-echo "== Mozkey (Windows版) をWineに入れる"
-ls -l /mozkey
-msi=$(ls /mozkey/*.msi 2>/dev/null | head -1); exe=$(ls /mozkey/*.exe 2>/dev/null | head -1)
-if [ -n "$msi" ]; then timeout 240 wine msiexec /i "Z:$msi" /qn /l*v 'Z:\out\mozkey-msi.log'; else timeout 240 wine "$exe" /S /quiet; fi
-echo "終了コード $?"; timeout 60 wineserver -w
-find "$WINEPREFIX/drive_c" -ipath '*moz[kc]*' -type f 2>/dev/null | head -40
-echo "-- TSFの登録"; wine reg query 'HKLM\Software\Microsoft\CTF\TIP' /s 2>/dev/null | tr -d '\r' | head -40
-unset XMODIFIERS
-start; shot mozkey-0
-ps ax | grep -i moz | grep -v grep | head
-xdotool type --delay 120 nihongo; sleep 3; shot mozkey-1; val "Mozkey 入力中"
-xdotool key space; sleep 1; xdotool key Return; sleep 1; val "Mozkey 確定"
-ctl quit; sleep 4; wineserver -k
+echo "== C 比較: Wine付属のメモ帳にIBusで打つ"
+ibus engine mozc-jp; wine notepad & sleep 6
+xdotool search --onlyvisible --class notepad windowactivate; sleep 1
+xdotool type --delay 120 nihongo; sleep 2; shot C-notepad; wineserver -k
+true

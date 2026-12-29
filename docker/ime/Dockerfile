@@ -2,16 +2,16 @@
 FROM obsos-wine
 USER root
 RUN apt-get update && apt-get install -y --no-install-recommends openbox dbus dbus-x11 \
-      fcitx5 fcitx5-mozc fcitx5-config-qt x11-xserver-utils procps \
+      ibus ibus-mozc gir1.2-ibus-1.0 python3-gi x11-xserver-utils procps \
  && rm -rf /var/lib/apt/lists/*
 # ビルド前に、Meltypeの公式リリースの .deb をここへ置く
 COPY meltype.deb /tmp/meltype.deb
 RUN apt-get update && apt-get install -y --no-install-recommends /tmp/meltype.deb \
  && rm -rf /var/lib/apt/lists/*
 USER obsos
-ENV XMODIFIERS=@im=fcitx
-RUN mkdir -p ~/.config/fcitx5/conf \
- && printf '[Groups/0]\nName=Default\nDefault Layout=us\nDefaultIM=keyboard-us\n\n[Groups/0/Items/0]\nName=keyboard-us\nLayout=\n\n[Groups/0/Items/1]\nName=mozc\nLayout=\n\n[Groups/0/Items/2]\nName=meltype\nLayout=\n\n[GroupOrder]\n0=Default\n' > ~/.config/fcitx5/profile \
- && printf 'UseOnTheSpot=True\n' > ~/.config/fcitx5/conf/xim.conf
+# 利用者のPC(X11 + IBus、XMODIFIERS=@im=ibus)に合わせる
+ENV XMODIFIERS=@im=ibus GTK_IM_MODULE=ibus QT_IM_MODULE=ibus
+RUN mkdir -p ~/.config/mozc \
+ && printf 'engines {\n  name : "mozc-jp"\n  longname : "Mozc"\n  layout : "default"\n  layout_variant : ""\n  layout_option : ""\n  rank : 80\n  symbol : "あ"\n}\nactive_on_launch: True\n' > ~/.config/mozc/ibus_config.textproto
 COPY --chown=obsos:obsos ime.sh /usr/local/bin/
 CMD ["sh", "/usr/local/bin/ime.sh"]
