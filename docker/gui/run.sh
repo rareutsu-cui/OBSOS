@@ -9,11 +9,11 @@ chmod 644 "$XAUTHORITY"
 xauth list
 timeout 40 docker run --rm --name obsos-gui --network none --shm-size=1g \
   --hostname "$(hostname)" \
-  -e DISPLAY -e XAUTHORITY=/tmp/.Xauthority -e XMODIFIERS=@im=ibus \
+  -e DISPLAY -e XAUTHORITY=/tmp/.Xauthority -e XMODIFIERS=@im=ibus -e LIBGL_ALWAYS_SOFTWARE=1 \
   -v /tmp/.X11-unix:/tmp/.X11-unix:ro \
   -v "$XAUTHORITY":/tmp/.Xauthority:ro \
   -v "$PWD/app":/app:ro \
-  obsos-wine wine /app/obsos.exe > gui.log 2>&1 &
+  obsos-wine wine /app/obsos.exe --swgl > gui.log 2>&1 &
 sleep 28; mkdir -p out; import -window root out/gui.png; cut -c1-180 gui.log | head -40
 xdotool search --onlyvisible --name OBSOS getwindowname
 docker stop -t 2 obsos-gui
