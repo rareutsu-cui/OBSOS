@@ -24,6 +24,12 @@ jobs:
           gh release download -R koyasi777/mozkey -D all -p '*.msi' -p '*.exe' || true
           f=$(ls all | grep -iE '(x64|64)' | grep -viE 'arm' | head -1); [ -n "$f" ] || f=$(ls all | grep -vi arm | head -1)
           mv "all/$f" mozkey/; ls -l all mozkey
+      - name: Get Meltype for Linux
+        run: |
+          # 旧名からたどり、引っ越し先が同じ持ち主のものか確かめる
+          gh api repos/yksr-melt/Meltype -q '"yksr-melt/Meltype -> " + .full_name'
+          mkdir -p dm && gh release download -R yksr-melt/Meltype -D dm -p 'meltype_*_amd64.deb'
+          ls -l dm; mv dm/*.deb docker/ime/meltype.deb
       - run: docker build -q -t obsos-wine docker/wine && docker build -t obsos-ime docker/ime
       - name: Type with real IMEs
         run: |
@@ -32,7 +38,7 @@ jobs:
       - name: Print small screenshots
         if: always()
         run: |
-          sudo apt-get install -y -q imagemagick >/dev/null
+          sudo apt-get update -q >/dev/null; sudo apt-get install -y -q --no-install-recommends imagemagick >/dev/null
           for f in out/*.png; do
             [ -f "$f" ] || continue
             convert "$f" -resize 900x -colors 64 /tmp/s.png

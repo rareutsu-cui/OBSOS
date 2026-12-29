@@ -1,11 +1,12 @@
 # 本物の日本語入力を、Wineの中のOBSOS-jaへ通す試験環境 (docker/wine の上に作る)
 FROM obsos-wine
 USER root
-RUN apt-get update && apt-get install -y --no-install-recommends curl openbox dbus dbus-x11 \
+RUN apt-get update && apt-get install -y --no-install-recommends openbox dbus dbus-x11 \
       fcitx5 fcitx5-mozc fcitx5-config-qt x11-xserver-utils procps \
- && curl -fsSL https://yksr-melt.github.io/Meltype/apt/meltype-archive-key.asc -o /etc/apt/keyrings/meltype-archive-key.asc \
- && printf 'Types: deb\nURIs: https://yksr-melt.github.io/Meltype/apt\nSuites: stable\nComponents: main\nArchitectures: amd64\nSigned-By: /etc/apt/keyrings/meltype-archive-key.asc\n' > /etc/apt/sources.list.d/meltype.sources \
- && apt-get update && apt-get install -y --no-install-recommends meltype \
+ && rm -rf /var/lib/apt/lists/*
+# ビルド前に、Meltypeの公式リリースの .deb をここへ置く
+COPY meltype.deb /tmp/meltype.deb
+RUN apt-get update && apt-get install -y --no-install-recommends /tmp/meltype.deb \
  && rm -rf /var/lib/apt/lists/*
 USER obsos
 ENV XMODIFIERS=@im=fcitx
