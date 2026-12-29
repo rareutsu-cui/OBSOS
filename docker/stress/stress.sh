@@ -23,3 +23,4 @@ while [ "$(date +%s)" -lt $end ]; do
   else echo "ok $b $i code $r"; fi
   wineserver -k; sleep 1
 done
+# 001.4で確認

@@ -20,7 +20,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: |
-          for p in old:52438534815 new:52483464791; do
+          for p in new:52515935582; do
             gh run download "${p#*:}" -R "$GITHUB_REPOSITORY" -n OBSOS-ja-windows-x64 -D "dl/${p%%:*}"
             mkdir -p app; mv "$(dirname "$(find "dl/${p%%:*}" -name obsos.exe)")" "app/${p%%:*}"
           done
