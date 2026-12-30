@@ -306,7 +306,9 @@ static LOOP_TICKS: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::
 /// 最初の画面が出て印が消えたら、見張りは終わる。
 #[cfg_attr(not(windows), allow(dead_code))]
 fn watch_gpu_start(mark: std::path::PathBuf) {
-    const LIMIT: Duration = Duration::from_secs(20);
+    // Wineでは、止まるときは最初から止まる。本物のWindowsでは、初回の
+    // シェーダー準備に時間がかかることがあるので長めに待つ。
+    let limit = Duration::from_secs(if win_process::is_wine() { 10 } else { 20 });
     let main_thread = win_process::open_this_thread();
     let spawned = std::thread::Builder::new().name("gpu-watch".into()).spawn(move || {
         let (mut seen, mut since) = (LOOP_TICKS.load(Ordering::Relaxed), Instant::now());
@@ -315,7 +317,7 @@ fn watch_gpu_start(mark: std::path::PathBuf) {
             let now = LOOP_TICKS.load(Ordering::Relaxed);
             if now != seen {
                 (seen, since) = (now, Instant::now());
-            } else if since.elapsed() >= LIMIT {
+            } else if since.elapsed() >= limit {
                 let Ok(exe) = std::env::current_exe() else { return };
                 println!("browser: gpu did not answer: restarting with software rendering");
                 let started = std::process::Command::new(exe).arg("--swgl").args(std::env::args_os().skip(1)).spawn();
@@ -425,6 +427,8 @@ fn screen(window: &Window, size: dpi::PhysicalSize<u32>, wanted: bool, profile_d
             watch_gpu_start(mark.clone());
             // __ja__: Wineでは、止まったスレッドの窓が画面に残る。準備が
             // 済むまで隠しておき、開き直したときに窓が2つ見えないようにする。
+            // 準備に成功しても、最初の画面を描くところで止まることがある。
+            // そのため、出すのは最初の画面のあと(メインループの gpu_mark)。
             let hidden = win_process::is_wine();
             if hidden {
                 window.set_shown(false);
@@ -439,7 +443,7 @@ fn screen(window: &Window, size: dpi::PhysicalSize<u32>, wanted: bool, profile_d
             let vsync: Rc<dyn servo::RefreshDriver> = crate::gpu_ctx::Vsync::new(hz);
             let window_size = dpi::PhysicalSize::new(window.width(), window.height());
             let output = crate::gpu_ctx::GpuOutput::new(display, handle, window_size, size, vsync.clone());
-            if hidden {
+            if hidden && output.is_err() {
                 window.set_shown(true);
             }
             match output {
@@ -825,6 +829,7 @@ pub fn run(open_window: impl FnOnce(&str, u32, u32) -> Option<Rc<Window>>) -> ! 
     crate::i18n::apply(&profile.settings.language);
     // __ja__: エンジンのエラー画面にも言語を伝える。Servoのスレッドが動く前なので安全。
     std::env::set_var("OBSOS_LANG", crate::i18n::code());
+    std::env::set_var("OBSOS_DARK", if profile.settings.look.dark { "1" } else { "0" });
     let blocker = Rc::new(RefCell::new(blocker::Blocker::load(&profile.dir, profile.settings.block_ads)));
     let downloads = Rc::new(downloads::Downloads::new());
     println!("browser: profile {} ({}), device {}", profile.name, profile.dir.display(), profile.settings.device);
@@ -1028,6 +1033,7 @@ pub fn run(open_window: impl FnOnce(&str, u32, u32) -> Option<Rc<Window>>) -> ! 
         shell.toast(crate::i18n::t("Прошлый запуск с видеокартой не удался — выключено в «Настройки → Поиск и запуск»", "The last launch with GPU acceleration failed — it has been turned off in Settings → Search and startup"));
     }
     let mut gpu_mark = shell.gpu_active.then(|| shell.profile.dir.join(GPU_MARK));
+    let mut window_held = shell.gpu_active && win_process::is_wine();
     shell.apply_download_settings();
     if let Some(v) = &shell.vault {
         let key = v.sync_key;
@@ -1937,6 +1943,12 @@ pub fn run(open_window: impl FnOnce(&str, u32, u32) -> Option<Rc<Window>>) -> ! 
         // 5ミリ秒ごとに見回る必要はない(Wineではそれだけで1コアを使い切る)。
         if page_fresh || scrolling || views.iter().any(|v| v.ui_drawn) {
             last_active = Instant::now();
+        }
+        // __ja__: GPUの最初の画面が出たら窓を見せる(`screen` で隠した分)。
+        // メインループが回っているのに画面が出ないときも、3秒で見せる。
+        if window_held && (gpu_mark.is_none() || started.elapsed() >= Duration::from_secs(3)) {
+            window_held = false;
+            window.set_shown(true);
         }
         let quiet = last_active.elapsed() >= Duration::from_millis(300);
         let mut pause = Duration::from_millis(if page_fresh || scrolling { 1 } else if quiet { 100 } else { 5 });
