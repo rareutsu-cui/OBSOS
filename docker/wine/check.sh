@@ -181,7 +181,8 @@ shot Z:\tmp\d2.bmp
 key f alt
 wait 1200
 shot Z:\tmp\d3.bmp
-key escape
+key f alt
+wait 500
 go obsos://settings
 wait 4000
 eval [...document.querySelectorAll('.nav a')].find(e=>e.textContent==='プライバシー').click()
@@ -195,11 +196,12 @@ wait 4000
 click 120 150
 wait 1200
 eval 'S7:'+document.getElementById("a").naturalWidth
+wait 800
 quit
 K
 timeout 150 wine "$APP/obsos.exe" --control 'Z:\tmp\ctl.txt' > /out/3c-saver.log 2>&1
 echo 127.0.0.1 > "$CONF/default/saver-allow.txt"
-printf 'wait 5000\ngo http://127.0.0.1:8099/p4\nwait 4000\neval "S8:"+document.getElementById("a").naturalWidth\nquit\n' > /tmp/ctl.txt
+printf 'wait 5000\ngo http://127.0.0.1:8099/p4\nwait 4000\neval "S8:"+document.getElementById("a").naturalWidth\nwait 800\nquit\n' > /tmp/ctl.txt
 timeout 90 wine "$APP/obsos.exe" --control 'Z:\tmp\ctl.txt' > /out/3c-allow.log 2>&1
 sed -i 's/"data_saver":true/"data_saver":false/' "$CONF"/default/*.json
 rm -f "$CONF/default/saver-allow.txt"; kill $SRV
@@ -211,6 +213,7 @@ t "オフのとき先読みが届く" got next-p1
 t "オンで画像が止まり、押せる印が付く" sv S2:0true
 t "画像の要求がサーバーに届かない" no d-p2.png
 t "先読みの要求がサーバーに届かない" no next-p2
+t "「すべて止める」では画像の要求がサーバーに1度も届かない" sh -c 'sed -n "/^GET p3$/,/^GET p3$/p" /out/3c-server.log | sed "1d" | sed "/^GET p3$/q" | grep -q png && exit 1 || exit 0'
 t "見た目(CSS)は読み込む" got s-p2.css
 t "押した画像だけ読み込む" sv S3:200false
 t "リンクの中の画像も、移動せずに読み込む" sv S4:200p2
