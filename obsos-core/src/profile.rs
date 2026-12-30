@@ -266,6 +266,9 @@ pub struct Settings {
     pub save_passwords: bool,
     /// Блокировать рекламу и трекеры (`blocker.rs`).
     pub block_ads: bool,
+    /// __ja__: 通信セーブモードと、その間の画像の扱い (`saver.rs`)。
+    pub data_saver: bool,
+    pub data_saver_images: crate::saver::Images,
     pub autofill: bool,
     pub sync_auto: bool,
     /// Минуты между автоматическими синхронизациями.
@@ -307,6 +310,8 @@ impl Settings {
             language: String::from("auto"),
             save_passwords: true,
             block_ads: true,
+            data_saver: false,
+            data_saver_images: crate::saver::Images::Click,
             autofill: true,
             sync_auto: true,
             sync_every_min: 15,
@@ -334,6 +339,8 @@ impl Settings {
             ("language".into(), Value::Str(self.language.clone())),
             ("save_passwords".into(), Value::Bool(self.save_passwords)),
             ("block_ads".into(), Value::Bool(self.block_ads)),
+            ("data_saver".into(), Value::Bool(self.data_saver)),
+            ("data_saver_images".into(), Value::Str(self.data_saver_images.id().into())),
             ("autofill".into(), Value::Bool(self.autofill)),
             ("sync_auto".into(), Value::Bool(self.sync_auto)),
             ("sync_every_min".into(), Value::Num(self.sync_every_min.to_string())),
@@ -384,6 +391,10 @@ impl Settings {
         }
         s.save_passwords = flag("save_passwords", s.save_passwords);
         s.block_ads = flag("block_ads", s.block_ads);
+        s.data_saver = flag("data_saver", s.data_saver);
+        if let Some(id) = v.str_field("data_saver_images") {
+            s.data_saver_images = crate::saver::Images::from_id(id);
+        }
         s.autofill = flag("autofill", s.autofill);
         s.sync_auto = flag("sync_auto", s.sync_auto);
         s.sync_every_min = num("sync_every_min", s.sync_every_min).clamp(1, 24 * 60);

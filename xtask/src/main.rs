@@ -180,6 +180,14 @@ const SCRIPT_EDITS: &[Edit] = &[
 ];
 
 const NET_EDITS: &[Edit] = &[
+    // __ja__: 通信セーブモードのため、先読みの要求に印を付けてOBSOSへ渡す
+    // (実際に送る見出しは変えない。`Sec-Purpose` はエンジンが後で付ける)。
+    Edit {
+        file: "request_interceptor.rs",
+        old: "        let web_resource_request = WebResourceRequest {\n            method: request.method.clone(),\n            url: request.url(),\n            headers: request.headers.clone(),\n",
+        new: "        let mut headers = request.headers.clone();\n        if request.initiator == net_traits::request::Initiator::Prefetch {\n            headers.insert(\"Sec-Purpose\", http::HeaderValue::from_static(\"prefetch\"));\n        }\n        let web_resource_request = WebResourceRequest {\n            method: request.method.clone(),\n            url: request.url(),\n            headers,\n",
+        count: 1,
+    },
     // freeos: только HTTP/1.1. По HTTP/2 к одному CDN (github.githubassets.com)
     // часть потоков на freeos повисала: таблицы стилей оставались пустыми
     // (09.11.2026). HTTP/1.1 — до шести соединений на сайт.

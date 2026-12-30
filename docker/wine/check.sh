@@ -128,6 +128,93 @@ t "記事の編集欄(contenteditable)でも二重にならない" has "C1:本�
 grep -E "control eval \"|japanese ui font" /out/3b-ime.log
 for i in 1 2 3; do t "画面 ime$i" convert "/tmp/i$i.bmp" "/out/3b-ime$i.png"; done
 
+echo "== 3c 通信セーブモード"
+mkdir -p /tmp/web; convert -size 200x100 xc:'#c03030' /tmp/web/red.png
+cat > /tmp/web/srv.py <<'P'
+import http.server, sys
+RED = open('/tmp/web/red.png', 'rb').read()
+class H(http.server.BaseHTTPRequestHandler):
+    def do_GET(self):
+        n = self.path.strip('/').split('?')[0]
+        print('GET', n, flush=True)
+        if n.startswith('r-'):
+            self.send_response(302); self.send_header('Location', '/to-' + n[2:]); self.end_headers(); return
+        if n.endswith('.png'): t, b = 'image/png', RED
+        elif n.endswith('.css'): t, b = 'text/css', b'body{background:#eef}'
+        elif n.startswith('p'):
+            t, b = 'text/html; charset=utf-8', ('''<!doctype html><title>PAGE</title><link rel="stylesheet" href="/s-X.css"><link rel="prefetch" href="/next-X">
+<img id="a" src="/a-X.png" width="200" height="100" style="position:absolute;left:20px;top:20px">
+<a href="/moved-X"><picture><source srcset="/bs-X.png 1x"><img id="b" src="/b-X.png" width="200" height="100" style="position:absolute;left:20px;top:140px"></picture></a>
+<img id="c" src="/r-c-X.png" width="200" height="100" style="position:absolute;left:20px;top:260px">
+<img id="d" src="/d-X.png" alt="大きさの指定なし" style="position:absolute;left:260px;top:20px">''').replace('X', n).replace('PAGE', n).encode()
+        else: t, b = 'text/html', b'<title>other</title>'
+        self.send_response(200); self.send_header('Content-Type', t); self.send_header('Content-Length', str(len(b))); self.end_headers(); self.wfile.write(b)
+    def log_message(self, *a): pass
+http.server.ThreadingHTTPServer(('127.0.0.1', 8099), H).serve_forever()
+P
+python3 -I /tmp/web/srv.py > /out/3c-server.log 2>&1 & SRV=$!
+cat > /tmp/ctl.txt <<'K'
+wait 5000
+go http://127.0.0.1:8099/p1
+wait 4000
+eval 'S1:'+document.getElementById("a").naturalWidth
+go obsos://settings
+wait 4000
+eval set('data_saver',true)
+wait 800
+go http://127.0.0.1:8099/p2
+wait 4000
+eval 'S2:'+document.getElementById("a").naturalWidth+document.getElementById("a").hasAttribute("data-obsos-saver")
+shot Z:\tmp\d1.bmp
+click 120 150
+wait 1500
+eval 'S3:'+document.getElementById("a").naturalWidth+document.getElementById("a").hasAttribute("data-obsos-saver")
+click 120 270
+wait 1500
+eval 'S4:'+document.getElementById("b").naturalWidth+document.title
+click 120 390
+wait 1500
+eval 'S5:'+document.getElementById("c").naturalWidth
+shot Z:\tmp\d2.bmp
+key f alt
+wait 1200
+shot Z:\tmp\d3.bmp
+key escape
+go obsos://settings
+wait 4000
+eval 'S6:'+S.data_saver+S.data_saver_images+(+S.saver_stopped>3)
+eval set('data_saver_images','none')
+wait 800
+go http://127.0.0.1:8099/p3
+wait 4000
+click 120 150
+wait 1200
+eval 'S7:'+document.getElementById("a").naturalWidth
+quit
+K
+timeout 150 wine "$APP/obsos.exe" --control 'Z:\tmp\ctl.txt' > /out/3c-saver.log 2>&1
+echo 127.0.0.1 > "$CONF/default/saver-allow.txt"
+printf 'wait 5000\ngo http://127.0.0.1:8099/p4\nwait 4000\neval "S8:"+document.getElementById("a").naturalWidth\ngo obsos://settings\nwait 4000\neval set("data_saver",false)\nwait 800\nquit\n' > /tmp/ctl.txt
+timeout 90 wine "$APP/obsos.exe" --control 'Z:\tmp\ctl.txt' > /out/3c-allow.log 2>&1
+rm -f "$CONF/default/saver-allow.txt"; kill $SRV
+sv() { cat /out/3c-saver.log /out/3c-allow.log | grep -qF "control eval \"$1\""; }
+got() { grep -qx "GET $1" /out/3c-server.log; }
+no() { ! got "$1"; }
+t "オフなら画像も先読みも今までどおり" sv S1:200
+t "オフのとき先読みが届く" got next-p1
+t "オンで画像が止まり、押せる印が付く" sv S2:0true
+t "画像の要求がサーバーに届かない" no d-p2.png
+t "先読みの要求がサーバーに届かない" no next-p2
+t "見た目(CSS)は読み込む" got s-p2.css
+t "押した画像だけ読み込む" sv S3:200false
+t "リンクの中の画像も、移動せずに読み込む" sv S4:200p2
+t "転送される画像も読み込む" sv S5:200
+t "設定と止めた数が残る" sv S6:trueclicktrue
+t "「すべて止める」では押しても読み込まない" sv S7:0
+t "例外のサイトでは画像を止めない" sv S8:200
+for i in 1 2 3; do convert "/tmp/d$i.bmp" "/out/3c-$i.png"; done
+grep 'control eval "S' /out/3c-*.log; tr '\n' ' ' < /out/3c-server.log; echo
+
 echo "== 4 上書きインストール"
 echo keep > "$CONF/keep-test.txt"
 wine "$SETUP" /S; r=$?; wineserver -w

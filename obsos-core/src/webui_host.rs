@@ -225,6 +225,10 @@ impl Shell {
             ("gpu_active", b(self.gpu_active)),
             ("renderer", s(&self.renderer_name)),
             ("block_ads", b(settings.block_ads)),
+            ("data_saver", b(settings.data_saver)),
+            ("data_saver_images", s(settings.data_saver_images.id())),
+            ("saver_sites", s(self.delegate.saver.borrow().sites().join(", "))),
+            ("saver_stopped", s(self.delegate.saver.borrow().stopped.to_string())),
             ("filters", s(filters)),
             ("filters_busy", b(self.tools.filters_busy)),
             ("save_passwords", b(settings.save_passwords)),
@@ -385,6 +389,17 @@ impl Shell {
                 s.block_ads = on;
                 self.delegate.blocker.borrow_mut().enabled = on;
             }
+            "data_saver" | "data_saver_images" => {
+                if key == "data_saver" {
+                    s.data_saver = on;
+                } else {
+                    s.data_saver_images = crate::saver::Images::from_id(value);
+                }
+                let mut saver = self.delegate.saver.borrow_mut();
+                saver.enabled = s.data_saver;
+                saver.images = s.data_saver_images;
+                saver.attach(&self.delegate.content);
+            }
             "save_passwords" => s.save_passwords = on,
             "autofill" => s.autofill = on,
             "history_days" => s.history_days = number.map(|v| v.clamp(1, 3650)).unwrap_or(s.history_days),
@@ -474,6 +489,11 @@ impl Shell {
             }
             "search" => self.webui.history_query = arg.to_string(),
             "update_filters" => self.update_filters(),
+            "clear_saver_sites" => {
+                let mut saver = self.delegate.saver.borrow_mut();
+                saver.clear_sites();
+                saver.attach(&self.delegate.content);
+            }
             "set_master" => {
                 if let Some(vault) = self.vault.as_mut() {
                     vault.set_master(arg);

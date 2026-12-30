@@ -961,6 +961,8 @@ pub fn run(open_window: impl FnOnce(&str, u32, u32) -> Option<Rc<Window>>) -> ! 
         stylo_static_prefs::set_pref!("layout.css.masking.enabled", true);
     }
     let content = content_manager(&servo, &profile);
+    let mut saver = crate::saver::Saver::load(&profile.dir, profile.settings.data_saver, profile.settings.data_saver_images);
+    saver.attach(&content);
     let delegate = Rc::new(Delegate {
         notes: RefCell::new(Vec::new()),
         context: context.clone(),
@@ -968,6 +970,7 @@ pub fn run(open_window: impl FnOnce(&str, u32, u32) -> Option<Rc<Window>>) -> ! 
         content,
         page_cursor: std::cell::Cell::new(window::CursorShape::Arrow),
         blocker: blocker.clone(),
+        saver: RefCell::new(saver),
         downloads: downloads.clone(),
         devlog: RefCell::new(devtools::DevLog::default()),
         devtools_open: std::cell::Cell::new(false),

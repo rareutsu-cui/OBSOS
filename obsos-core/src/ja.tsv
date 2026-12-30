@@ -483,3 +483,21 @@ Server response	サーバーの応答
 HTML received	HTMLの受信
 DOM interactive	DOMの操作可能
 load event	loadイベント
+Data saver	通信セーブ
+Save data	通信量を節約する
+Stops prefetching and images. Applies from the next page you open; also available in the menu	先読みと画像の読み込みを止めます。次に開いたページから効きます。メニューからも切り替えられます
+Images	画像
+While data saver is on	通信セーブがオンの間の扱い
+Show	表示する
+On click	押した画像だけ
+Never load	すべて止める
+Sites without data saver	通信セーブを使わないサイト
+None. Add a site from the menu	なし。サイトを開き、メニューから追加できます
+Loads stopped this session	今回の起動で止めた読み込み
+Data saver is on	通信セーブをオンにしました
+Data saver is off	通信セーブをオフにしました
+Data saver on this site	このサイトでの通信セーブ
+Data saver is off for this site	このサイトでは通信セーブを使いません
+Data saver is on for this site	このサイトでも通信セーブを使います
+Click to load the image	押すと画像を読み込みます
+On	オン

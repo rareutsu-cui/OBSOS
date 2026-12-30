@@ -701,6 +701,21 @@ pub fn main_menu(ctx: &egui::Context, shell: &mut Shell, p: &Palette, actions: &
                 if item(ui, Some(Icon::Book), t("Режим чтения", "Reader mode"), "F9", p) {
                     run(Action::Reader);
                 }
+                // __ja__: 通信セーブモード。右側に今の状態を出す。
+                let state = |on: bool| if on { t("вкл.", "On") } else { t("выкл.", "Off") };
+                let (saving, site_off) = {
+                    let saver = shell.delegate.saver.borrow();
+                    let host = shell.tabs.get(shell.active).and_then(|t| t.real_url.as_ref()).filter(|u| matches!(u.scheme(), "http" | "https")).and_then(|u| u.host_str());
+                    (saver.enabled, host.map(|h| saver.allows(h)))
+                };
+                if item(ui, None, t("Экономия трафика", "Data saver"), state(saving), p) {
+                    run(Action::ToggleSaver);
+                }
+                if let Some(off) = site_off.filter(|_| saving) {
+                    if item(ui, None, t("Экономия трафика на этом сайте", "Data saver on this site"), state(!off), p) {
+                        run(Action::ToggleSaverSite);
+                    }
+                }
                 if item(ui, None, t("На весь экран", "Full screen"), "F11", p) {
                     run(Action::Fullscreen);
                 }

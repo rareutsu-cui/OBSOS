@@ -207,6 +207,8 @@ pub struct Delegate {
     /// Форма указателя, которую просит страница (над ссылкой — рука).
     pub page_cursor: std::cell::Cell<window::CursorShape>,
     pub blocker: Rc<RefCell<crate::blocker::Blocker>>,
+    /// __ja__: 通信セーブモード。
+    pub saver: RefCell<crate::saver::Saver>,
     pub downloads: Rc<crate::downloads::Downloads>,
     /// Консоль и сеть для инструментов разработчика (F12).
     pub devlog: RefCell<crate::devtools::DevLog>,
@@ -415,18 +417,37 @@ impl WebViewDelegate for Delegate {
         let host = request.url.host_str().map(str::to_string).unwrap_or_default();
         let site = webview.url().and_then(|u| u.host_str().map(str::to_string));
         let blocked = !request.is_for_main_frame && !host.is_empty() && self.blocker.borrow().blocks(&host, site.as_deref());
+        // __ja__: 通信セーブモード。先読みの印は `request_interceptor.rs` で付けている。
+        let saved = !blocked && !request.is_for_main_frame && {
+            let image = matches!(format!("{:?}", request.destination).as_str(), "Image");
+            let prefetch = request.headers.contains_key("sec-purpose");
+            let mut saver = self.saver.borrow_mut();
+            let stop = saver.stops(request.url.as_url(), webview.url().as_ref(), image, prefetch);
+            if stop {
+                saver.stopped += 1;
+                if saver.stopped <= 5 || saver.stopped % 100 == 0 {
+                    println!("browser: saver stopped {} ({} total)", if prefetch { "prefetch" } else { "image" }, saver.stopped);
+                }
+            }
+            stop
+        };
         self.devlog.borrow_mut().request(crate::devtools::NetEntry {
             webview: webview.id(),
             method: request.method.to_string(),
             url: request.url.as_str().to_string(),
             kind: format!("{:?}", request.destination),
             main: request.is_for_main_frame,
-            blocked,
+            blocked: blocked || saved,
             at: Instant::now(),
             headers: request.headers.iter().map(|(k, v)| (k.to_string(), String::from_utf8_lossy(v.as_bytes()).into_owned())).collect(),
         });
         if self.devtools_open.get() {
             self.note(Note::Redraw);
+        }
+        if saved {
+            let url = request.url.as_url().clone();
+            load.intercept(servo::WebResourceResponse::new(url)).cancel();
+            return;
         }
         if blocked {
             let url = request.url.as_url().clone();
@@ -870,6 +891,9 @@ pub enum Action {
     ChooseDownloadDir,
     /// Блокировка рекламы на текущем сайте: выключить/включить (щит).
     ToggleBlockSite,
+    /// __ja__: 通信セーブモードの入り切りと、今のサイトを例外にする・戻す。
+    ToggleSaver,
+    ToggleSaverSite,
     /// Режим чтения: только текст статьи.
     Reader,
     /// Ещё одно окно того же профиля (Ctrl+N).
@@ -1834,6 +1858,27 @@ impl Shell {
                 let Some(host) = self.tabs.get(self.active).and_then(|t| t.real_url.as_ref()?.host_str().map(str::to_string)) else { return true };
                 let allowed = self.delegate.blocker.borrow_mut().toggle_site(&host);
                 self.toast(if allowed { t("Блокировка рекламы на этом сайте выключена", "Ad blocking is off for this site") } else { t("Блокировка рекламы на этом сайте включена", "Ad blocking is on for this site") });
+                if let Some(tab) = self.tabs.get(self.active) {
+                    tab.webview.reload();
+                }
+            }
+            Action::ToggleSaver => {
+                let on = !self.profile.settings.data_saver;
+                self.set_setting("data_saver", if on { "true" } else { "false" });
+                self.toast(if on { t("Экономия трафика включена", "Data saver is on") } else { t("Экономия трафика выключена", "Data saver is off") });
+                if let Some(tab) = self.tabs.get(self.active).filter(|t| t.real_url.as_ref().is_some_and(|u| matches!(u.scheme(), "http" | "https"))) {
+                    tab.webview.reload();
+                }
+            }
+            Action::ToggleSaverSite => {
+                let Some(host) = self.tabs.get(self.active).and_then(|t| t.real_url.as_ref()?.host_str().map(str::to_string)) else { return true };
+                let allowed = {
+                    let mut saver = self.delegate.saver.borrow_mut();
+                    let allowed = saver.toggle_site(&host);
+                    saver.attach(&self.delegate.content);
+                    allowed
+                };
+                self.toast(if allowed { t("На этом сайте экономия трафика не действует", "Data saver is off for this site") } else { t("На этом сайте экономия трафика действует", "Data saver is on for this site") });
                 if let Some(tab) = self.tabs.get(self.active) {
                     tab.webview.reload();
                 }

@@ -15,6 +15,7 @@ mod automation;
 mod chrome;
 mod perf;
 pub mod blocker;
+pub mod saver;
 pub mod devtools;
 pub mod downloads;
 #[cfg(windows)]

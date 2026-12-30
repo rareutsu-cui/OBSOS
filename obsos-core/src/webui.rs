@@ -240,6 +240,12 @@ var PANES = {
       card(
         row(T('Блокировать рекламу и трекеры','Block ads and trackers'), T('Щит в адресной строке выключает блокировку на отдельном сайте','The shield in the address bar turns blocking off for a single site'), toggle('block_ads', S.block_ads)),
         row(T('Списки фильтров','Filter lists'), S.filters, S.filters_busy ? h('span', {}, T('скачиваю…','downloading…')) : btn(T('Обновить','Update'), function(){ act('update_filters'); }))),
+      h('h2', {}, T('Экономия трафика','Data saver')),
+      card(
+        row(T('Экономить трафик','Save data'), T('Останавливает предзагрузку и картинки. Действует со следующей открытой страницы; есть и в меню','Stops prefetching and images. Applies from the next page you open; also available in the menu'), toggle('data_saver', S.data_saver)),
+        row(T('Картинки','Images'), T('Когда экономия включена','While data saver is on'), seg([['show', T('Показывать','Show')], ['click', T('По нажатию','On click')], ['none', T('Не загружать','Never load')]], S.data_saver_images, function(v){ set('data_saver_images', v); })),
+        row(T('Сайты без экономии','Sites without data saver'), S.saver_sites || T('Нет. Добавить сайт можно в меню','None. Add a site from the menu'), S.saver_sites ? btn(T('Очистить','Clear'), function(){ act('clear_saver_sites'); }) : null),
+        row(T('Остановлено загрузок за сеанс','Loads stopped this session'), null, h('span', {}, S.saver_stopped))),
       h('h2', {}, T('Пароли','Passwords')),
       card(
         row(T('Предлагать сохранить пароль','Offer to save passwords'), null, toggle('save_passwords', S.save_passwords)),
