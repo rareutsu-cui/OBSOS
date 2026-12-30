@@ -30,6 +30,8 @@ jobs:
       - name: Get the latest Windows build
         run: |
           id="${{ inputs.run_id }}"
+          # 試験だけを直したときは、docker/wine/BUILD に版(run番号)を書いて試す
+          [ -n "$id" ] || id=$(cat docker/wine/BUILD 2>/dev/null || true)
           [ -n "$id" ] || id=$(gh run list -R "$GITHUB_REPOSITORY" -w windows.yml -b ja -s success -L 1 --json databaseId -q '.[0].databaseId')
           echo "Windows build run: $id"
           gh run download "$id" -R "$GITHUB_REPOSITORY" -n OBSOS-ja-windows-x64 -D dl

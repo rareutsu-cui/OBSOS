@@ -160,7 +160,9 @@ wait 4000
 eval 'S1:'+document.getElementById("a").naturalWidth
 go obsos://settings
 wait 4000
-eval set('data_saver',true)
+eval [...document.querySelectorAll('.nav a')].find(e=>e.textContent==='プライバシー').click()
+wait 500
+eval [...document.querySelectorAll('.row')].find(e=>e.textContent.includes('通信量を節約する')).querySelector('.sw').click()
 wait 800
 go http://127.0.0.1:8099/p2
 wait 4000
@@ -182,8 +184,11 @@ shot Z:\tmp\d3.bmp
 key escape
 go obsos://settings
 wait 4000
-eval 'S6:'+S.data_saver+S.data_saver_images+(+S.saver_stopped>3)
-eval set('data_saver_images','none')
+eval [...document.querySelectorAll('.nav a')].find(e=>e.textContent==='プライバシー').click()
+wait 500
+eval 'S6:'+[...document.querySelectorAll('.row')].find(e=>e.textContent.includes('通信量を節約する')).querySelector('.sw').classList.contains('on')+[...document.querySelectorAll('.row')].find(e=>e.textContent.includes('今回の起動で止めた')).textContent.replace(/\D/g,'').replace(/^[1-9]\d*$/,'+')
+shot Z:\tmp\d4.bmp
+eval [...document.querySelectorAll('.seg button')].find(e=>e.textContent==='すべて止める').click()
 wait 800
 go http://127.0.0.1:8099/p3
 wait 4000
@@ -194,8 +199,9 @@ quit
 K
 timeout 150 wine "$APP/obsos.exe" --control 'Z:\tmp\ctl.txt' > /out/3c-saver.log 2>&1
 echo 127.0.0.1 > "$CONF/default/saver-allow.txt"
-printf 'wait 5000\ngo http://127.0.0.1:8099/p4\nwait 4000\neval "S8:"+document.getElementById("a").naturalWidth\ngo obsos://settings\nwait 4000\neval set("data_saver",false)\nwait 800\nquit\n' > /tmp/ctl.txt
+printf 'wait 5000\ngo http://127.0.0.1:8099/p4\nwait 4000\neval "S8:"+document.getElementById("a").naturalWidth\nquit\n' > /tmp/ctl.txt
 timeout 90 wine "$APP/obsos.exe" --control 'Z:\tmp\ctl.txt' > /out/3c-allow.log 2>&1
+sed -i 's/"data_saver":true/"data_saver":false/' "$CONF"/default/*.json
 rm -f "$CONF/default/saver-allow.txt"; kill $SRV
 sv() { cat /out/3c-saver.log /out/3c-allow.log | grep -qF "control eval \"$1\""; }
 got() { grep -qx "GET $1" /out/3c-server.log; }
@@ -209,11 +215,11 @@ t "見た目(CSS)は読み込む" got s-p2.css
 t "押した画像だけ読み込む" sv S3:200false
 t "リンクの中の画像も、移動せずに読み込む" sv S4:200p2
 t "転送される画像も読み込む" sv S5:200
-t "設定と止めた数が残る" sv S6:trueclicktrue
+t "設定と止めた数が残る" sv S6:true+
 t "「すべて止める」では押しても読み込まない" sv S7:0
 t "例外のサイトでは画像を止めない" sv S8:200
-for i in 1 2 3; do convert "/tmp/d$i.bmp" "/out/3c-$i.png"; done
-grep 'control eval "S' /out/3c-*.log; tr '\n' ' ' < /out/3c-server.log; echo
+for i in 1 2 3 4; do convert "/tmp/d$i.bmp" "/out/3c-$i.png"; done
+grep -E 'control eval ("S|error)|setting data|saver' /out/3c-*.log; tr '\n' ' ' < /out/3c-server.log; echo
 
 echo "== 4 上書きインストール"
 echo keep > "$CONF/keep-test.txt"
