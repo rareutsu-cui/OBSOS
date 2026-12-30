@@ -17,6 +17,20 @@ timeout 40 docker run --rm --name obsos-gui --network none --shm-size=1g \
 sleep 28; mkdir -p out; import -window root out/gui.png; cut -c1-180 gui.log | head -40
 xdotool search --onlyvisible --name OBSOS getwindowname
 docker stop -t 2 obsos-gui
+echo "== Wineの仮想デスクトップの中で開く"
+docker run -d --name obsos-desk --network none --shm-size=1g \
+  --hostname "$(hostname)" \
+  -e DISPLAY -e XAUTHORITY=/tmp/.Xauthority -e XMODIFIERS=@im=ibus -e LIBGL_ALWAYS_SOFTWARE=1 \
+  -v /tmp/.X11-unix:/tmp/.X11-unix:ro -v "$XAUTHORITY":/tmp/.Xauthority:ro -v "$PWD/app":/app:ro \
+  obsos-wine wine explorer /desktop=OBSOS,1280x800 'Z:\app\obsos.exe' --swgl obsos://newtab
+sleep 30
+docker logs obsos-desk 2>&1 | grep -E '^browser' | tail -5 | cut -c1-160
+xwininfo -root -tree | grep -i 'desktop\|obsos' | head
+echo "running $(docker inspect -f '{{.State.Running}}' obsos-desk)"
+docker stats --no-stream obsos-desk
+import -window root /tmp/desk.png; convert /tmp/desk.png -colors 32 /tmp/desk8.png
+echo DESK-BEGIN; base64 -w 200 /tmp/desk8.png; echo DESK-END
+docker rm -f obsos-desk
 echo "== GPUの準備で止まったとき(コンテナの最初のプロセスとして起動)"
 docker run -d --name obsos-hang --network none --shm-size=1g \
   --hostname "$(hostname)" \
