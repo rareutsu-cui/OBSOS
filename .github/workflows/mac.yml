@@ -1,5 +1,6 @@
 # OBSOS-ja: Mac版(IntelとAppleシリコン)のビルドと、起動の確認
-# Appleシリコンの環境は混み合って割り当てられないことがあるので、別々に進める。
+# Appleシリコンの環境は混み合って割り当てられないことがあるので、ビルドは
+# どちらもIntelのMacで行い、Appleシリコンでは起動の確認だけをする。
 name: Mac build
 
 on:
@@ -20,9 +21,9 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { arch: x64, os: macos-15-intel }
-          - { arch: arm64, os: macos-15 }
-    runs-on: ${{ matrix.os }}
+          - { arch: x64, target: x86_64-apple-darwin }
+          - { arch: arm64, target: aarch64-apple-darwin }
+    runs-on: macos-15-intel
     timeout-minutes: 350
     env:
       CARGO_TARGET_DIR: /tmp/t
@@ -46,12 +47,14 @@ jobs:
           restore-keys: mac-${{ matrix.arch }}-${{ hashFiles('Cargo.lock', 'xtask/**') }}-
 
       - name: Prepare patched Servo crates
-        run: cargo xtask vendor
+        run: |
+          rustup target add ${{ matrix.target }}
+          cargo xtask vendor
 
       - name: Build
         run: |
-          PYTHON3="$(which python3)" cargo build --release --locked
-          ls -l /tmp/t/release/obsos; file /tmp/t/release/obsos
+          PYTHON3="$(which python3)" cargo build --release --locked --target ${{ matrix.target }}
+          ls -l /tmp/t/${{ matrix.target }}/release/obsos; file /tmp/t/${{ matrix.target }}/release/obsos
 
       - name: Save cache
         if: always()
@@ -67,7 +70,7 @@ jobs:
       - name: Bundle
         run: |
           v=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)
-          sh installer/mac/bundle.sh /tmp/t/release/obsos "$v" dist
+          sh installer/mac/bundle.sh /tmp/t/${{ matrix.target }}/release/obsos "$v" dist
           (cd dist && ditto -c -k --keepParent OBSOS-ja.app OBSOS-ja-mac-${{ matrix.arch }}.zip && ls -l)
 
       - uses: actions/upload-artifact@v4
@@ -76,8 +79,33 @@ jobs:
           path: dist/OBSOS-ja-mac-${{ matrix.arch }}.zip
 
       - name: Start check
+        if: matrix.arch == 'x64'
         run: sh installer/mac/check.sh dist/OBSOS-ja.app
 
+      - name: Print small screenshots
+        if: always() && matrix.arch == 'x64'
+        run: |
+          for f in /tmp/out/*.png; do
+            [ -f "$f" ] || continue
+            sips -Z 900 "$f" --out /tmp/s.png >/dev/null
+            echo "PNG-BEGIN $(basename "$f")"; base64 -b 2000 -i /tmp/s.png; echo PNG-END
+          done
+
+  start-arm64:
+    needs: build
+    runs-on: macos-15
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: OBSOS-ja-mac-arm64
+          path: dist
+      - name: Start check
+        run: |
+          (cd dist && ditto -x -k OBSOS-ja-mac-arm64.zip .)
+          file dist/OBSOS-ja.app/Contents/MacOS/obsos
+          sh installer/mac/check.sh dist/OBSOS-ja.app
       - name: Print small screenshots
         if: always()
         run: |

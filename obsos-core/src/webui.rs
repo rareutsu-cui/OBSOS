@@ -226,8 +226,7 @@ var PANES = {
       h('h2', {}, T('Запуск','On startup')),
       card(
         row(T('Домашняя страница','Home page'), 'Alt+Home', field(S.home, 'obsos://newtab', function(v){ set('home', v); })),
-        row(T('Открывать вкладки прошлого сеанса','Reopen tabs from the last session'), null, toggle('restore_session', S.restore_session)),
-        row(T('Проверять обновления','Check for updates'), T('Раз в 12 часов спрашивает GitHub о новой версии; ставит только по кнопке «Обновить»','Checks GitHub for a new version every 12 hours; installs only when you click “Update”'), toggle('check_updates', S.check_updates))),
+        row(T('Открывать вкладки прошлого сеанса','Reopen tabs from the last session'), null, toggle('restore_session', S.restore_session))),
       h('h2', {}, T('Страницы','Pages')),
       card(
         row(T('Плавная прокрутка колесом','Smooth scrolling'), null, toggle('smooth_scroll', S.smooth_scroll)),

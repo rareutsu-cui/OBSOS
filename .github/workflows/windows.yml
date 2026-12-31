@@ -75,7 +75,9 @@ jobs:
           $stage = 'dist\OBSOS-ja-windows-x64'
           New-Item -ItemType Directory -Force $stage | Out-Null
           Copy-Item C:\t\release\obsos.exe $stage
-          Copy-Item docs\NOTICE.md, LICENSE-MIT, LICENSE-APACHE $stage
+          Copy-Item docs\NOTICE.md, docs\README-ja.txt, LICENSE-MIT, LICENSE-APACHE $stage
+          python tools\third_party_licenses.py "$stage\THIRD-PARTY-LICENSES.txt" --target x86_64-pc-windows-msvc
+          if ($LASTEXITCODE -ne 0) { throw 'licences failed' }
           # Visual C++ のライブラリを同梱する
           $crt = Get-ChildItem 'C:\Program Files*\Microsoft Visual Studio\*\*\VC\Redist\MSVC\*\x64\Microsoft.VC*.CRT' -Directory |
             Sort-Object FullName | Select-Object -Last 1
