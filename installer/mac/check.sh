@@ -41,23 +41,7 @@ t "日本語フォントが見つかる" grep -q 'japanese ui font' $out/run.log
 t "変換を確定できる(模擬)" grep -q 'M2:日本語"' $out/run.log
 # ここから先は調査用(合否に入れない)。本物の日本語入力を打てるかを見る
 echo "== 調査: Macの日本語入力"
-cat > /tmp/ime.swift <<'S'
-import Carbon
-// 使える入力方式の一覧と、内蔵の日本語入力(ローマ字)への切り替え
-let all = TISCreateInputSourceList(nil, true).takeRetainedValue() as! [TISInputSource]
-func text(_ s: TISInputSource, _ k: CFString) -> String {
-    guard let p = TISGetInputSourceProperty(s, k) else { return "" }
-    return Unmanaged<CFString>.fromOpaque(p).takeUnretainedValue() as String
-}
-for s in all where text(s, kTISPropertyInputSourceID).contains("Kotoeri") || text(s, kTISPropertyInputSourceID).contains("Japanese") {
-    let id = text(s, kTISPropertyInputSourceID)
-    var r = "", want = id.hasSuffix("Kotoeri.RomajiTyping") || id.hasSuffix("RomajiTyping.Japanese")
-    if want { r = " enable \(TISEnableInputSource(s))"; if id.hasSuffix(".Japanese") { r += " select \(TISSelectInputSource(s))" } }
-    print(id + r)
-}
-let now = TISCopyCurrentKeyboardInputSource().takeRetainedValue()
-print("now " + text(now, kTISPropertyInputSourceID))
-S
+cp "$(dirname "$0")/ime.swift" /tmp/ime.swift
 cat > /tmp/ctl.txt <<'K'
 wait 6000
 go data:text/html,<title>I</title><input id=a style="position:absolute;left:20px;top:20px;width:300px;height:30px">

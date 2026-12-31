@@ -6,6 +6,7 @@ name: Mac build
 on:
   push:
     branches: [ja-mac]
+    paths-ignore: ["installer/mac/try.sh", "installer/mac/ime.swift", ".github/workflows/mac-try.yml", "docs/**"]
   workflow_dispatch:
 
 permissions:
