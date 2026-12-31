@@ -1,0 +1,22 @@
+# 通信ありで実際のサイトを開く確認
+name: Net check
+on:
+  push:
+    branches: [ja]
+    paths: ["docker/net/**", ".github/workflows/net.yml"]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          gh run download 52901496556 -R "$GITHUB_REPOSITORY" -n OBSOS-ja-windows-x64 -D dl
+          mv "$(dirname "$(find dl -name obsos.exe)")" app
+          docker build -q -t obsos-wine docker/wine
+          docker run --rm --shm-size=1g -v "$PWD/app:/app:ro" -v "$PWD/docker/net/net.sh:/s.sh:ro" obsos-wine bash /s.sh
