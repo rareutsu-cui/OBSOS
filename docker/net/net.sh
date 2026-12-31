@@ -1,20 +1,19 @@
 #!/bin/bash
-# 通信ありで実際のサイトを開き、落ちないかを見る
+# CPU描画で、いろいろな描き方のページと、実際のサイトを開いて落ちないかを見る
 [ "${INNER:-}" ] || exec env INNER=1 xvfb-run -a -s "-screen 0 1280x800x24" bash "$0"
-wine reg add 'HKCU\Software\Wine\WineDbg' /v ShowCrashDialog /t REG_DWORD /d 0 /f >/dev/null 2>&1; wineserver -w
-n=0
-for u in https://ja.wikipedia.org/ https://example.com/ https://ja.wikipedia.org/ https://servo.org/ https://github.com/rareutsu-cui/OBSOS https://duckduckgo.com/?q=test; do
-  n=$((n+1)); echo "== $n $u"
-  rm -rf "$WINEPREFIX/drive_c/users/$(id -un)/.config/obsos"
-  printf 'wait 20000\neval "T:"+document.title+"|"+document.images.length\nwait 500\nshot Z:\\tmp\\s.bmp\nwait 500\nquit\n' > /tmp/ctl.txt
-  s=$(date +%s)
-  WINEDEBUG=+loaddll timeout -k 5 70 wine /app/obsos.exe --swgl --control 'Z:\tmp\ctl.txt' "$u" > /tmp/run.log 2>&1; r=$?
-  echo "code $r after $(( $(date +%s) - s )) s"
-  grep -av 'loaddll' /tmp/run.log | tr -d '\r' | cut -c1-240 | tail -25
-  if grep -aq Unhandled /tmp/run.log; then
-    echo "-- crash"; sed -n '/Unhandled/,$p' /tmp/run.log | tr -d '\r' | grep -av loaddll | head -60 | cut -c1-200
-    a=$(grep -a -m1 Unhandled /tmp/run.log | sed 's/.*at address \([0-9A-Fa-f]*\).*/\1/' | tr A-F a-f | sed 's/^0*//'); grep -ai "loaded L" /tmp/run.log | grep -i "$(echo $a | cut -c1-6)" | cut -c1-150
-  fi
-  [ $n = 1 ] && [ -f /tmp/s.bmp ] && convert /tmp/s.bmp -resize 900 -colors 64 /tmp/s.png && { echo "PNG-BEGIN net.png"; base64 -w 2000 /tmp/s.png; echo PNG-END; }
+bad=0
+one() { # one <名前> <アドレス> <待ち時間>
+  printf "wait $3\nwheel -900 400 400\nwait 700\nwheel 900 400 400\nwait 700\neval 'T:'+document.title\nwait 400\nshot Z:\\\\tmp\\\\s.bmp\nwait 300\nquit\n" > /tmp/ctl.txt
+  timeout -k 5 70 wine /app/obsos.exe --swgl --control 'Z:\tmp\ctl.txt' "$2" > /tmp/run.log 2>&1; r=$?
+  if [ $r = 0 ] && grep -aq '^browser: closed' /tmp/run.log; then echo "OK   $1"; else
+    bad=1; echo "NG   $1 (code $r)"; tr -d '\r' < /tmp/run.log | grep -aE 'Assertion|blendfunc|panic|Unhandled|unhandled|unknown' | head -4 | cut -c1-200; tr -d '\r' < /tmp/run.log | tail -2 | cut -c1-200; fi
+  [ -f /tmp/s.bmp ] && case "$1" in blend-multiply|filters|shapes|text|ja.wikipedia) convert /tmp/s.bmp -resize 700 -colors 64 /tmp/s.png; echo "PNG-BEGIN net-$1.png"; base64 -w 2000 /tmp/s.png; echo PNG-END;; esac
   rm -f /tmp/s.bmp; wineserver -k; sleep 1
-done
+}
+[ -d /pages ] && for p in /pages/*.html; do one "$(basename "$p" .html)" "file:///Z:$p" 5000; done
+one ja.wikipedia https://ja.wikipedia.org/ 15000
+one wikipedia-article "https://ja.wikipedia.org/wiki/%E6%97%A5%E6%9C%AC" 18000
+one servo https://servo.org/ 12000
+one github https://github.com/rareutsu-cui/OBSOS 15000
+one mdn https://developer.mozilla.org/ja/docs/Web/CSS/mix-blend-mode 15000
+[ $bad = 0 ] && echo "== 結果: 合格" || { echo "== 結果: 不合格"; exit 1; }
