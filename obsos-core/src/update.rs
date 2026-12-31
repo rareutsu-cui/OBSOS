@@ -45,7 +45,10 @@ static BUSY: AtomicBool = AtomicBool::new(false);
 
 /// Папка программы, если это раздача, которую можно обновлять.
 fn install_dir() -> Option<PathBuf> {
-    if !cfg!(windows) {
+    // __ja__: 更新元は原作のリリースなので、日本語版では使わない
+    // (押すと日本語版が原作に置き換わる)。設定の項目も外してある。
+    const JA_DISABLED: bool = true;
+    if JA_DISABLED || !cfg!(windows) {
         return None;
     }
     let dir = std::env::current_exe().ok()?.parent()?.to_path_buf();

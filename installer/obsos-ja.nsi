@@ -68,6 +68,8 @@ Section "Uninstall"
   ; 自分が入れたファイルだけを消す。ブックマークや設定(.config\obsos)は残す
   Delete "$INSTDIR\*140*.dll"
   Delete "$INSTDIR\NOTICE.md"
+  Delete "$INSTDIR\README-ja.txt"
+  Delete "$INSTDIR\THIRD-PARTY-LICENSES.txt"
   Delete "$INSTDIR\LICENSE-MIT"
   Delete "$INSTDIR\LICENSE-APACHE"
   Delete "$INSTDIR\uninstall.exe"
