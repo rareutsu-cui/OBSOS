@@ -611,6 +611,15 @@ fn unsupported(d: &PageData, url: &str, what: &str) -> String {
 
 /// Страница для адреса `obsos://…`: (код, HTML).
 pub fn render(d: &PageData, url: &url::Url) -> (u16, String) {
+    let (code, html) = render_page(d, url);
+    // __ja__: Macのショートカット表記。ファイルの表示(`view`)は変えない。
+    if matches!(url.host_str(), Some("view" | "licenses")) {
+        return (code, html);
+    }
+    (code, crate::i18n::keys(&html).into_owned())
+}
+
+fn render_page(d: &PageData, url: &url::Url) -> (u16, String) {
     match url.host_str().unwrap_or("") {
         "newtab" | "" => (200, newtab(d)),
         "demo" => (200, demo(d)),

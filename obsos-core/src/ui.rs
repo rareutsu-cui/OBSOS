@@ -119,6 +119,10 @@ pub fn fonts(ctx: &egui::Context) {
     if let Some((data, index)) = ja {
         let mut data = egui::FontData::from_owned(data);
         data.index = index;
+        // ヒラギノは基準線が高く、欧文と並べると浮いて見えるので下げる。
+        if cfg!(target_os = "macos") {
+            data.tweak.y_offset_factor = 0.13;
+        }
         fonts.font_data.insert(String::from("ja"), std::sync::Arc::new(data));
         for family in fonts.families.values_mut() {
             family.push(String::from("ja"));
@@ -228,7 +232,7 @@ fn find_bar(ctx: &egui::Context, shell: &mut Shell, page: Rect, p: &Palette, act
                     if ui.small_button(t("Пред.", "Prev")).on_hover_text("Shift+Enter").clicked() {
                         actions.push(Action::Find { back: true });
                     }
-                    if ui.small_button(t("След.", "Next")).on_hover_text("Enter, Ctrl+G").clicked() {
+                    if ui.small_button(t("След.", "Next")).on_hover_text(crate::i18n::keys("Enter, Ctrl+G")).clicked() {
                         actions.push(Action::Find { back: false });
                     }
                     if icon_button(ui, Icon::Close, true, t("Закрыть (Esc)", "Close (Esc)"), p) {

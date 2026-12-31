@@ -340,7 +340,7 @@ fn sidebar(ui: &mut Ui, shell: &mut Shell, look: &Look, p: &Palette, actions: &m
                 ui.painter().text(badge.center(), Align2::CENTER_CENTER, t("инкогнито", "incognito"), FontId::proportional(11.5), Color32::WHITE);
             }
             let new_tab = egui::Button::new(RichText::new(t("+  Новая вкладка", "+  New tab")).color(p.text)).fill(mix(p.sidebar, p.text, 0.08)).corner_radius(4);
-            if ui.add_sized([width, NEW_TAB_H], new_tab).on_hover_text("Ctrl+T").clicked() {
+            if ui.add_sized([width, NEW_TAB_H], new_tab).on_hover_text(crate::i18n::keys("Ctrl+T")).clicked() {
                 actions.push(Action::NewTab);
             }
             ui.add_space(6.0);
@@ -535,7 +535,7 @@ fn item(ui: &mut Ui, icon: Option<Icon>, text: &str, keys: &str, p: &Palette) ->
         paint_icon(ui.painter(), Rect::from_center_size(pos2(rect.left() + 18.0, rect.center().y), vec2(18.0, 18.0)), icon, p.dim);
     }
     ui.painter().text(pos2(rect.left() + 38.0, rect.center().y), Align2::LEFT_CENTER, text, FontId::proportional(13.5), p.text);
-    ui.painter().text(pos2(rect.right() - 10.0, rect.center().y), Align2::RIGHT_CENTER, keys, FontId::proportional(11.5), p.dim);
+    ui.painter().text(pos2(rect.right() - 10.0, rect.center().y), Align2::RIGHT_CENTER, crate::i18n::keys(keys), FontId::proportional(11.5), p.dim);
     response.clicked()
 }
 

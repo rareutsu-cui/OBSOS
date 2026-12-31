@@ -30,7 +30,20 @@ static LANG: AtomicU8 = AtomicU8::new(RU);
 /// 英語 → 日本語。
 pub fn dictionary() -> &'static HashMap<&'static str, &'static str> {
     static DICTIONARY: OnceLock<HashMap<&'static str, &'static str>> = OnceLock::new();
-    DICTIONARY.get_or_init(|| include_str!("ja.tsv").lines().filter(|l| !l.starts_with('#')).filter_map(|l| l.split_once('\t')).collect())
+    DICTIONARY.get_or_init(|| {
+        let lines = include_str!("ja.tsv").lines().filter(|l| !l.starts_with('#')).filter_map(|l| l.split_once('\t'));
+        // 訳は終了まで使うので、Mac向けに直した分は解放しない(数十行だけ)。
+        lines.map(|(en, ja)| (en, if cfg!(target_os = "macos") && ja.contains("Ctrl") { &*keys(ja).into_owned().leak() } else { ja })).collect()
+    })
+}
+
+/// __ja__: ショートカットの表記。Macでは `Ctrl+Shift+N` を `⇧⌘N` にする。
+pub fn keys(text: &str) -> std::borrow::Cow<'_, str> {
+    if cfg!(target_os = "macos") && text.contains("Ctrl") {
+        text.replace("Ctrl+Shift+Q", "⌘Q").replace("Ctrl+Shift+", "⇧⌘").replace("Ctrl+", "⌘").replace("Ctrl", "⌘").into()
+    } else {
+        text.into()
+    }
 }
 
 /// Сейчас японский.
