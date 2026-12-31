@@ -116,6 +116,12 @@ impl Platform for Desktop {
                 c.arg(path);
             }
             run_detached(&mut c).map(|_| ())
+        } else if cfg!(target_os = "macos") {
+            let mut c = Command::new("/usr/bin/open");
+            if path.is_file() {
+                c.arg("-R");
+            }
+            run_detached(c.arg(path)).map(|_| ())
         } else {
             let dir = if path.is_file() { path.parent().unwrap_or(path) } else { path };
             run_detached(Command::new("xdg-open").arg(dir)).map(|_| ())
@@ -137,7 +143,8 @@ impl Platform for Desktop {
             // Без cmd: знаки `&` в адресе не разбираются как команды.
             run_detached(Command::new("rundll32").arg("url.dll,FileProtocolHandler").arg(url)).map(|_| 0)
         } else {
-            run_detached(Command::new("xdg-open").arg(url)).map(|_| 0)
+            let opener = if cfg!(target_os = "macos") { "/usr/bin/open" } else { "xdg-open" };
+            run_detached(Command::new(opener).arg(url)).map(|_| 0)
         }
     }
 
@@ -162,8 +169,12 @@ impl Platform for Desktop {
 
     fn notice_path(&self) -> String {
         // Рядом с программой (раздача), иначе — из исходников.
-        let near = std::env::current_exe().ok().and_then(|e| Some(e.parent()?.join("NOTICE.md")));
-        match near.filter(|p| p.is_file()) {
+        // __ja__: Macの.appでは `Contents/Resources` に置く。
+        let near = std::env::current_exe().ok().and_then(|e| {
+            let dir = e.parent()?;
+            [dir.join("NOTICE.md"), dir.join("../Resources/NOTICE.md")].into_iter().find(|p| p.is_file())
+        });
+        match near {
             Some(p) => p.display().to_string(),
             None => String::from(concat!(env!("CARGO_MANIFEST_DIR"), "/../docs/NOTICE.md")),
         }

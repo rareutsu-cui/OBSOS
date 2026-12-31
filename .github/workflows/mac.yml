@@ -1,0 +1,81 @@
+# OBSOS-ja: Mac版(Appleシリコン)のビルドと、起動の確認
+name: Mac build
+
+on:
+  push:
+    branches: [ja-mac]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mac-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 350
+    env:
+      CARGO_TARGET_DIR: /tmp/t
+      CARGO_INCREMENTAL: "0"
+      MACOSX_DEPLOYMENT_TARGET: "13.0"
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Tool versions
+        run: |
+          sw_vers; sysctl -n hw.ncpu hw.memsize; df -h /tmp; clang --version; python3 --version; rustup show
+
+      - name: Cache
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            ~/.cargo/registry/index
+            ~/.cargo/registry/cache
+            /tmp/t
+          key: mac-${{ hashFiles('Cargo.lock', 'xtask/**') }}-${{ github.run_id }}
+          restore-keys: mac-${{ hashFiles('Cargo.lock', 'xtask/**') }}-
+
+      - name: Prepare patched Servo crates
+        run: cargo xtask vendor
+
+      - name: Build
+        run: |
+          PYTHON3="$(which python3)" cargo build --release --locked
+          ls -l /tmp/t/release/obsos; file /tmp/t/release/obsos
+
+      - name: Save cache
+        if: always()
+        continue-on-error: true
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            ~/.cargo/registry/index
+            ~/.cargo/registry/cache
+            /tmp/t
+          key: mac-${{ hashFiles('Cargo.lock', 'xtask/**') }}-${{ github.run_id }}
+
+      - name: Bundle
+        run: |
+          v=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)
+          sh installer/mac/bundle.sh /tmp/t/release/obsos "$v" dist
+          (cd dist && ditto -c -k --keepParent OBSOS-ja.app OBSOS-ja-mac-arm64.zip && ls -l)
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: OBSOS-ja-mac-arm64
+          path: dist/OBSOS-ja-mac-arm64.zip
+
+      - name: Start check
+        run: sh installer/mac/check.sh dist/OBSOS-ja.app
+
+      - name: Print small screenshots
+        if: always()
+        run: |
+          for f in /tmp/out/*.png; do
+            [ -f "$f" ] || continue
+            sips -Z 900 "$f" --out /tmp/s.png >/dev/null
+            echo "PNG-BEGIN $(basename "$f")"; base64 -b 2000 -i /tmp/s.png; echo PNG-END
+          done

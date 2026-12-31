@@ -98,7 +98,7 @@ struct Queue {
 
 impl Queue {
     fn mask(&self) -> i32 {
-        (self.mods.shift_key() as i32) | ((self.mods.control_key() as i32) << 1) | ((self.mods.alt_key() as i32) << 2)
+        (self.mods.shift_key() as i32) | ((self.command() as i32) << 1) | ((self.mods.alt_key() as i32) << 2)
     }
 
     fn push(&mut self, kind: u32, code: u32, x: i32, y: i32) {
@@ -281,6 +281,11 @@ impl ApplicationHandler for Handler {
 }
 
 impl Queue {
+    /// __ja__: ショートカットのキー。MacではCommandもCtrlとして扱う。
+    fn command(&self) -> bool {
+        self.mods.control_key() || (cfg!(target_os = "macos") && self.mods.super_key())
+    }
+
     fn event(&mut self, event: WindowEvent) {
         if matches!(event, WindowEvent::Focused(true)) {
             self.focused = true;
@@ -358,7 +363,7 @@ impl Queue {
                 }
                 let latin = latin(event.physical_key);
                 // Ctrl+буква — управляющий код, как у окна freeos.
-                if self.mods.control_key() && code < WIN_KEY_NAMED {
+                if self.command() && code < WIN_KEY_NAMED {
                     if let Some(c) = char::from_u32(latin).filter(char::is_ascii_lowercase) {
                         code = c as u32 - 'a' as u32 + 1;
                     }

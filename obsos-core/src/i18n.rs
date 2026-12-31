@@ -15,7 +15,7 @@
 //! следующей загрузке.
 
 /// __ja__: 日本語版の番号。インストーラーの版もここから作る。
-pub const JA_BUILD: &str = "001.8";
+pub const JA_BUILD: &str = "001.9-mac";
 
 use std::collections::HashMap;
 use std::sync::OnceLock;
@@ -79,6 +79,32 @@ pub fn apply(setting: &str) {
     LANG.store(lang, Ordering::Relaxed);
 }
 
+/// __ja__: Macの表示言語(`ja-JP` など)。Finderから開いたアプリには
+/// `LANG` がないので、システムの設定から読む。
+#[cfg(target_os = "macos")]
+fn mac_language() -> Option<&'static str> {
+    static FOUND: std::sync::OnceLock<Option<String>> = std::sync::OnceLock::new();
+    FOUND
+        .get_or_init(|| {
+            let out = std::process::Command::new("/usr/bin/defaults").args(["read", "-g", "AppleLanguages"]).output().ok()?;
+            let text = String::from_utf8(out.stdout).ok()?;
+            // `(\n    "ja-JP",\n    "en-JP"\n)` の先頭。1語だけなら引用符がない。
+            let first = text.split([',', '(', ')', '"', '\n', ' ']).find(|w| !w.is_empty())?;
+            Some(first.to_string())
+        })
+        .as_deref()
+}
+
+/// 言語を表す文字列。Macは表示言語、ほかは環境変数。
+#[cfg(not(windows))]
+fn system_language() -> Option<String> {
+    #[cfg(target_os = "macos")]
+    if let Some(lang) = mac_language() {
+        return Some(lang.to_string());
+    }
+    ["LC_ALL", "LC_MESSAGES", "LANG"].iter().find_map(|v| std::env::var(v).ok().filter(|s| !s.is_empty()))
+}
+
 /// システムの言語が日本語。
 fn system_is_japanese() -> bool {
     #[cfg(windows)]
@@ -92,9 +118,7 @@ fn system_is_japanese() -> bool {
     }
     #[cfg(not(windows))]
     {
-        ["LC_ALL", "LC_MESSAGES", "LANG"]
-            .iter()
-            .find_map(|v| std::env::var(v).ok().filter(|s| !s.is_empty()))
+        system_language()
             .is_some_and(|lang| lang.starts_with("ja"))
     }
 }
@@ -118,9 +142,7 @@ fn system_is_russian() -> bool {
         if cfg!(target_os = "freeos") {
             return true;
         }
-        ["LC_ALL", "LC_MESSAGES", "LANG"]
-            .iter()
-            .find_map(|v| std::env::var(v).ok().filter(|s| !s.is_empty()))
+        system_language()
             .is_none_or(|lang| ["ru", "be", "kk"].iter().any(|p| lang.starts_with(p)))
     }
 }
