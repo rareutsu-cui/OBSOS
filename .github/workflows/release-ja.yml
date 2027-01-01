@@ -47,7 +47,9 @@ jobs:
           if gh release view "$TAG" >/dev/null 2>&1; then echo "$TAG はすでにある"; exit 0; fi
           tail -n +2 "docs/releases/$VERSION.md" > notes.md
           # 下書きで全部載せてから公開する
-          gh release create "$TAG" out/* --draft --prerelease --target "$FULL" \
+          # 試験に合格したビルドのコミットに、先にタグを付ける
+          git ls-remote --exit-code --tags origin "$TAG" || { git tag "$TAG" "$FULL"; git push origin "refs/tags/$TAG"; }
+          gh release create "$TAG" out/* --draft --prerelease --verify-tag \
             --title "OBSOS 非公式日本語版 $VERSION(試験版)" --notes-file notes.md
           gh release edit "$TAG" --draft=false --prerelease
           gh release view "$TAG" --json url,isDraft,isPrerelease,assets --jq '.url,.isDraft,.isPrerelease,(.assets[]|"\(.name) \(.size) \(.digest)")'
