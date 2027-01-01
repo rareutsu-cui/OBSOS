@@ -1,0 +1,53 @@
+# OBSOS-ja: 試験に合格したビルドを、作り直さずに GitHub Releases へ載せる。
+# このファイルを変えたときだけ動く。同じ版がすでにあれば何もしない。
+name: Release (ja)
+on:
+  push:
+    branches: [ja]
+    paths: [".github/workflows/release-ja.yml"]
+permissions:
+  contents: write
+  actions: read
+jobs:
+  release:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      VERSION: "001.9.1"
+      TAG: ja-001.9.1
+      RUN: "52966352978"
+      COMMIT: 55c348c
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Collect the tested files
+        run: |
+          set -eu
+          full=$(git rev-parse "$COMMIT^{commit}")
+          # 試験に合格したビルドであること
+          gh api "repos/$GH_REPO/actions/runs/$RUN" --jq '[.head_sha,.conclusion]|@tsv' | tee run.txt
+          grep -q "^$full"$'\t'"success$" run.txt
+          echo "FULL=$full" >> "$GITHUB_ENV"
+          gh run download "$RUN" -n OBSOS-ja-windows-x64 -D zip
+          gh run download "$RUN" -n OBSOS-ja-setup -D setup
+          find zip setup -type f | head -40
+          grep -aq '001\.9\.1' zip/OBSOS-ja-windows-x64/obsos.exe
+          test -s zip/OBSOS-ja-windows-x64/THIRD-PARTY-LICENSES.txt
+          test -s zip/OBSOS-ja-windows-x64/NOTICE.md
+          mkdir out
+          (cd zip && zip -qr "../out/OBSOS-ja-$VERSION-windows-x64.zip" OBSOS-ja-windows-x64)
+          cp "$(find setup -name 'OBSOS-ja-setup.exe')" "out/OBSOS-ja-$VERSION-setup.exe"
+          (cd out && sha256sum *.exe *.zip | tee SHA256SUMS.txt && ls -l)
+      - name: Publish
+        run: |
+          set -eu
+          if gh release view "$TAG" >/dev/null 2>&1; then echo "$TAG はすでにある"; exit 0; fi
+          tail -n +2 "docs/releases/$VERSION.md" > notes.md
+          # 下書きで全部載せてから公開する
+          gh release create "$TAG" out/* --draft --prerelease --target "$FULL" \
+            --title "OBSOS 非公式日本語版 $VERSION(試験版)" --notes-file notes.md
+          gh release edit "$TAG" --draft=false --prerelease
+          gh release view "$TAG" --json url,isDraft,isPrerelease,assets --jq '.url,.isDraft,.isPrerelease,(.assets[]|"\(.name) \(.size) \(.digest)")'
