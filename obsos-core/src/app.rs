@@ -406,6 +406,15 @@ mod win_process {
         false
     }
     pub fn end_now(code: i32) -> ! {
+        #[cfg(target_os = "linux")]
+        {
+            unsafe extern "C" {
+                fn _exit(code: i32) -> !;
+            }
+            // SAFETY: 引数は終了コードだけ。戻らない。
+            unsafe { _exit(code) }
+        }
+        #[cfg(not(target_os = "linux"))]
         std::process::exit(code)
     }
 }
@@ -2005,5 +2014,10 @@ pub fn run(open_window: impl FnOnce(&str, u32, u32) -> Option<Rc<Window>>) -> ! 
     // мог висеть минутами — выходим сразу, память и потоки снимет ядро.
     println!("browser: closed");
     crate::update::restart_if_requested();
+    // __ja__: Linuxで普通に終わると、動いているスレッドが使う部品をC++の後片付けが
+    // 先に壊し、異常終了になる。保存は済んでいるので、後片付けをせずに終わる。
+    #[cfg(target_os = "linux")]
+    win_process::end_now(0);
+    #[cfg(not(target_os = "linux"))]
     std::process::exit(0);
 }

@@ -554,7 +554,23 @@ const OPENH264_EDITS: &[Edit] = &[Edit {
     count: 1,
 }];
 
+// __ja__: Linux(X11)の日本語入力。XIMは2回目以降の変換で「開始」を送らない
+// ことがあり、winitは確定した後の変換途中の文字を捨てていた。
+const WINIT_EDITS: &[Edit] = &[Edit {
+    file: "src/platform_impl/linux/x11/event_processor.rs",
+    old: "                ImeEvent::Update(text, position) if self.is_composing => {\n",
+    new: "                // __ja__: 「開始」が来なくても、文字があれば変換中とみなす。\n                ImeEvent::Update(text, position) if self.is_composing || !text.is_empty() => {\n                    self.is_composing = true;\n",
+    count: 1,
+}];
+
 const CRATES: &[Krate] = &[
+    Krate {
+        name: "winit",
+        version: "0.30.13",
+        sha256: "a6755fa58a9f8350bd1e472d4c3fcc25f824ec358933bba33306d0b63df5978d",
+        edits: WINIT_EDITS,
+        files: &[],
+    },
     Krate {
         name: "openh264-sys2",
         version: "0.9.10",

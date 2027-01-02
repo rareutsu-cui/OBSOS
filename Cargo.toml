@@ -79,6 +79,8 @@ servo-fonts = { path = "vendor/servo-fonts-0.9.0" }
 servo-fonts-traits = { path = "vendor/servo-fonts-traits-0.9.0" }
 # obsos-media: OpenH264 знает ОС freeos (xtask, docs/CALLS.md).
 openh264-sys2 = { path = "vendor/openh264-sys2-0.9.10" }
+# __ja__: Linux(X11)の日本語入力の修正(xtask)。
+winit = { path = "vendor/winit-0.30.13" }
 
 [profile.release]
 panic = "abort"

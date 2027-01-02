@@ -141,6 +141,13 @@ impl Queue {
     }
 }
 
+/// __ja__: X11の窓かどうか(Waylandでは、入力欄の大きさがそのまま伝わる)。
+#[cfg(target_os = "linux")]
+fn is_x11(window: &WinitWindow) -> bool {
+    use winit::raw_window_handle::{HasWindowHandle, RawWindowHandle};
+    window.window_handle().is_ok_and(|h| matches!(h.as_raw(), RawWindowHandle::Xlib(_) | RawWindowHandle::Xcb(_)))
+}
+
 /// Номер именованной клавиши в `WinEvent` (`WIN_KEY_NAMED + n`) или знак.
 fn key_code(key: &Key, text: Option<&str>) -> Option<u32> {
     let named = |n: u32| Some(WIN_KEY_NAMED + n);
@@ -685,6 +692,10 @@ impl HostWindow for DesktopWindow {
             self.window.set_ime_allowed(area.is_some());
         }
         if let Some((x, y, w, h)) = area {
+            // __ja__: X11には大きさを伝えられず、候補の一覧が入力欄に重なる。
+            // 欄の下の端を伝えて、すぐ下に出す。
+            #[cfg(target_os = "linux")]
+            let y = if is_x11(&self.window) { y + h } else { y };
             self.window.set_ime_cursor_area(PhysicalPosition::new(x, y), PhysicalSize::new(w.max(1) as u32, h.max(1) as u32));
         }
     }
