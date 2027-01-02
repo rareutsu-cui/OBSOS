@@ -94,7 +94,12 @@ jobs:
 
   start-arm64:
     needs: build
-    runs-on: macos-15
+    # どれかに空きが出ればよいので、3つの版で試す
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-14, macos-15, macos-26]
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4

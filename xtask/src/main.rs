@@ -230,7 +230,7 @@ const PAINT_EDITS: &[Edit] = &[
     Edit {
         file: "painter.rs",
         old: "                enable_dithering: true,",
-        new: "                enable_dithering: !webrender_gl.get_string(RENDERER).starts_with(\"Software WebRender\"), // __obsos__: swgl",
+        new: "                enable_dithering: !webrender_gl.get_string(RENDERER).starts_with(\"Software WebRender\"), // __obsos__: swgl\n                // __ja__: swglは乗算と除外の重ね方を専用の方式でしか扱えず、\n                // 指定がないと gl.cc の assert で終了する(FirefoxもCPU描画で有効にする)。\n                allow_advanced_blend_equation: webrender_gl.get_string(RENDERER).starts_with(\"Software WebRender\"),",
         count: 1,
     },
 ];

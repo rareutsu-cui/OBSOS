@@ -15,7 +15,7 @@
 //! следующей загрузке.
 
 /// __ja__: 日本語版の番号。インストーラーの版もここから作る。
-pub const JA_BUILD: &str = "001.9-mac";
+pub const JA_BUILD: &str = "001.9.1-mac";
 
 use std::collections::HashMap;
 use std::sync::OnceLock;
