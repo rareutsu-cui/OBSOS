@@ -15,7 +15,10 @@ Rust製のWebエンジン [Servo](https://servo.org) を使うブラウザ [OBSO
 
 - 本物のWindows 10・11
 - Windows用の日本語入力ソフト(Microsoft IME、Google 日本語入力、ATOKなど)
-- Intel MacとAppleシリコンのMac(Mac版は準備中です)
+- Appleシリコン搭載のMac(M1以降)
+- Intel搭載のMac
+
+Mac版は準備中で、まだ配布していません。
 
 結果は [Issues](https://github.com/rareutsu-cui/OBSOS/issues/new/choose) で受け付けています。うまく動いたという報告も役立ちます。
 
@@ -35,7 +38,7 @@ OBSOS © Roman、MITまたはApache-2.0。Servoなどの部品は、それぞれ
 
 An **unofficial, experimental** Japanese edition of [OBSOS](https://github.com/anomal3/OBSOS), a web browser built on the [Servo](https://servo.org) engine. It adds a Japanese interface, inline Japanese input (IME), and a data-saving mode. The interface is also available in English and Russian.
 
-**Testers wanted.** We have no Windows PC or Mac at hand: testing so far has used Wine on Linux and GitHub's hosted machines. Reports from real Windows 10/11 PCs are especially welcome, and "it works" is a useful report too. The Mac version is not available for download yet.
+**Testers wanted.** We have no Windows PC or Mac at hand: testing so far has used Wine on Linux and GitHub's hosted machines. Reports from real Windows 10/11 PCs are especially welcome, and "it works" is a useful report too. Macs with Apple silicon (M1 or later) and Intel-based Macs are needed too, but the Mac version is not available for download yet.
 
 - [Download](https://github.com/rareutsu-cui/OBSOS/releases) (Windows 10/11, 64-bit, unsigned)
 - [How to test](docs/TESTING.md#english)
