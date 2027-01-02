@@ -16,7 +16,15 @@
 
 ## Mac
 
-Mac版は準備中です。協力してくださる方は、Issuesの「協力したい」から、機種とmacOSの版を知らせてください。
+**Mac版は準備中で、まだ配布していません。** 協力してくださる方は、Issuesの「協力したい」から、機種とmacOSの版を知らせてください。試験版を用意できたら、そのIssueで連絡します。
+
+対象はmacOS 13以降です。渡した後に見てほしいのは、次の点です。
+
+1. 自分のMacに合うほうを使います。M1以降は `arm64`、Intelは `x64` です。
+2. 展開して `OBSOS-ja.app` を開きます。Appleの公証を受けていないため、最初は開けません。一度閉じて、「システム設定」の「プライバシーとセキュリティ」から開く許可を出します。
+3. https://ja.wikipedia.org/ を開き、上下に動かして、文字と画像の表示を見ます。
+4. 検索欄に日本語を打ち、変換途中の文字、候補の位置、確定を見ます。
+5. ⌘C・⌘V・⌘Qなどの操作と、窓の大きさの変更を試します。
 
 ## 知らせてほしいこと
 
@@ -42,6 +50,6 @@ It takes about ten minutes. Partial results are welcome. This is an experimental
 4. If you type Japanese, check that the text being composed is visible, that conversion works, and that text stays when you press Enter without converting.
 5. Resize the window, open and close tabs, and quit.
 
-The Mac version is not available yet. To help with it, choose "Join in" when opening an issue and tell us your Mac model and macOS version.
+**The Mac version is not available for download yet.** It will need macOS 13 or later, on Intel or Apple silicon. To help with it, choose "Join in" when opening an issue and tell us your Mac model and macOS version.
 
 If something goes wrong, `%USERPROFILE%\.config\obsos\obsos.log` may show why. **It contains the addresses of pages you opened.** Issues are public, so remove anything private before posting it.

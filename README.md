@@ -7,7 +7,7 @@ Rust製のWebエンジン [Servo](https://servo.org) を使うブラウザ [OBSO
 - [紹介ページ](https://obsos-ja.pages.dev)
 - [ダウンロード(Windows 10・11、64ビット)](https://github.com/rareutsu-cui/OBSOS/releases)
 - [テストの手順](docs/TESTING.md)
-- [開発への参加](CONTRIBUTING.md)
+- [開発への参加](CONTRIBUTING.md)と[ビルドの手順](docs/BUILDING.md)
 
 ## テストに協力してくださる方を探しています
 
@@ -22,7 +22,7 @@ Rust製のWebエンジン [Servo](https://servo.org) を使うブラウザ [OBSO
 ## コードについて
 
 - 日本語版の変更は `ja` ブランチ、Mac版は `ja-mac` ブランチにあります。`main` は原作のままです。
-- 日本語版で加えたコードの作成と自動試験には、AI(Claude)を使っています。実機での確認と公開の判断は、人が行っています。
+- 日本語化と機能改善のコードは、生成AI(Claude)を使って作成しています。開発方針の策定、実機での検証、公開の判断は、プロジェクト管理者(rareutsu)が行っています。
 - 原作の説明は [README-original-ru.md](docs/README-original-ru.md)(ロシア語)にあります。
 
 ## 権利
@@ -39,7 +39,7 @@ An **unofficial, experimental** Japanese edition of [OBSOS](https://github.com/a
 
 - [Download](https://github.com/rareutsu-cui/OBSOS/releases) (Windows 10/11, 64-bit, unsigned)
 - [How to test](docs/TESTING.md#english)
-- [Contributing](CONTRIBUTING.md#english)
+- [Contributing](CONTRIBUTING.md#english) and [building](docs/BUILDING.md#english)
 - [Report a result](https://github.com/rareutsu-cui/OBSOS/issues/new/choose)
 
-The code added by this edition was written and tested with the help of AI (Claude). Hands-on testing and release decisions are made by a person. Please do not send problems with this edition to the original author.
+The code this edition adds is written with generative AI (Claude). The project maintainer (rareutsu) sets the direction, tests on real hardware and decides what is released. Please do not send problems with this edition to the original author.
