@@ -9,15 +9,17 @@ permissions:
   actions: read
 jobs:
   try:
-    runs-on: macos-15-intel
+    # Appleシリコン。自動試験であり、人が実際のMacで使う確認ではない
+    runs-on: macos-26
     timeout-minutes: 15
     env:
       GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@v4
       - run: |
-          gh run download 52924517759 -n OBSOS-ja-mac-x64 -D dl
-          ditto -x -k dl/OBSOS-ja-mac-x64.zip dist
+          sw_vers; uname -m
+          gh run download 53229419570 -n OBSOS-ja-mac-arm64 -D dl
+          ditto -x -k dl/OBSOS-ja-mac-arm64.zip dist
           bash installer/mac/try.sh "$PWD/dist/OBSOS-ja.app"
       - if: always()
         run: |
