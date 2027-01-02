@@ -10,9 +10,10 @@
 
 ## コード
 
-1. 大きな変更は、先にIssueで相談してください。
-2. Windows版は `ja`、Mac版は `ja-mac` ブランチから枝を作り、同じブランチへプルリクエストを送ってください。
-3. 何を、どの環境で確かめたかを書いてください。確かめていないことも、そう書いてもらえれば大丈夫です。
+1. **変更は、大小を問わず、必ず先にIssueで相談してください。** 相談のない変更は受け付けません。
+2. 合意した内容だけを変更してください。途中で内容を変えたり、別の変更を足したりする場合も、先に相談してください。
+3. Windows版は `ja`、Mac版は `ja-mac` ブランチから枝を作り、同じブランチへプルリクエストを送ってください。
+4. 何を、どの環境で確かめたかを書いてください。確かめていないことも、そう書いてもらえれば大丈夫です。
 
 開発環境の作り方は、[ビルドの手順](docs/BUILDING.md)にあります。
 
@@ -35,7 +36,7 @@ Servoには、AIで作った変更についての独自の決まりがありま�
 Testing, translation and code are all welcome, in Japanese or English.
 
 - **Testing:** follow [How to test](docs/TESTING.md#english) and [open an issue](https://github.com/rareutsu-cui/OBSOS/issues/new/choose).
-- **Code:** please discuss large changes in an issue first. Branch from `ja` (Windows) or `ja-mac` (Mac) and send the pull request to the same branch. Say what you tested and where, and what you did not test.
+- **Code:** **discuss every change, large or small, in an issue before you start.** Changes sent without prior agreement are not accepted. Keep to what was agreed, and ask again before changing the plan or adding anything else. Branch from `ja` (Windows) or `ja-mac` (Mac) and send the pull request to the same branch. Say what you tested and where, and what you did not test.
 - **Build:** see [Building](docs/BUILDING.md#english).
 - **Where help is needed most:** Windows text input (TSF), winit, WebRender, and packaging and signing for macOS.
 - **AI:** the code this edition adds is written with generative AI (Claude). The project maintainer (rareutsu-cui) sets the direction, manages the schedule, tests on real hardware and decides what is released. AI-assisted changes are accepted if you say so and have checked them yourself. Servo has its own policy on AI-generated contributions, so please do not submit code from this repository to Servo as is.
