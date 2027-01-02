@@ -1,0 +1,42 @@
+name: Test result or bug report
+description: Reports of what works are as welcome as reports of what does not
+title: "[Result] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you. Fill in what you can. **This report is public**, so please leave out names, email addresses and other private details.
+  - type: dropdown
+    id: result
+    attributes:
+      label: Result
+      options: [It worked, Partly worked, It did not start, It closed unexpectedly]
+    validations: { required: true }
+  - type: input
+    id: os
+    attributes:
+      label: OS version and computer
+      placeholder: Windows 11 24H2, ThinkPad X1
+    validations: { required: true }
+  - type: input
+    id: version
+    attributes:
+      label: Version of the Japanese edition
+      description: Shown in the file name and on the About page
+      placeholder: 001.9.1
+    validations: { required: true }
+  - type: input
+    id: ime
+    attributes:
+      label: Input method (IME), if you tested one
+      placeholder: Microsoft IME, or not tested
+  - type: textarea
+    id: detail
+    attributes:
+      label: What you did and what happened
+    validations: { required: true }
+  - type: textarea
+    id: log
+    attributes:
+      label: Screenshots or log
+      description: "The log (%USERPROFILE%\\.config\\obsos\\obsos.log) contains the addresses of pages you opened. Remove anything private"

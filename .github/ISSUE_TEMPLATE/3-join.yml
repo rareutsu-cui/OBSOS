@@ -1,0 +1,24 @@
+name: 協力したい / Join in
+description: Macでのテスト、開発、翻訳など / Mac testing, development, translation
+title: "[協力 / Join] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        ありがとうございます。**この内容は誰でも読めます。** 連絡先は書かないでください。このIssueで返事をします。
+        Thank you. **This is public**, so please do not post contact details. We will reply here.
+  - type: checkboxes
+    id: how
+    attributes:
+      label: 協力できること / How you would like to help
+      options:
+        - label: Macでのテスト / Testing on a Mac
+        - label: Windowsでのテスト / Testing on Windows
+        - label: 開発 / Development
+        - label: 翻訳 / Translation
+  - type: textarea
+    id: about
+    attributes:
+      label: 環境や得意なこと / Your setup or skills
+      placeholder: MacBook Air M2, macOS 15 / Rust, winit
+    validations: { required: true }

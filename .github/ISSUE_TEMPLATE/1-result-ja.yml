@@ -1,0 +1,43 @@
+name: テスト結果・不具合の報告
+description: 動いた報告も、動かなかった報告も歓迎します
+title: "[結果] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        ありがとうございます。わかるところだけで大丈夫です。**この内容は誰でも読めます。** 名前やメールアドレスなどは書かないでください。
+  - type: dropdown
+    id: result
+    attributes:
+      label: 結果
+      options: [うまく動いた, 一部に問題があった, 起動しなかった, 途中で閉じた]
+    validations: { required: true }
+  - type: input
+    id: os
+    attributes:
+      label: OSの版と機種
+      placeholder: 例)Windows 11 24H2、ThinkPad X1
+    validations: { required: true }
+  - type: input
+    id: version
+    attributes:
+      label: OBSOS日本語版の番号
+      description: 「OBSOSについて」の画面か、ファイル名にあります
+      placeholder: 例)001.9.1
+    validations: { required: true }
+  - type: input
+    id: ime
+    attributes:
+      label: 日本語入力ソフト
+      placeholder: 例)Microsoft IME、Google 日本語入力、試していない
+  - type: textarea
+    id: detail
+    attributes:
+      label: したことと、起きたこと
+      placeholder: 例)ウィキペディアを開き、検索欄で変換してEnterを押したら、文字が消えた
+    validations: { required: true }
+  - type: textarea
+    id: log
+    attributes:
+      label: 画面の画像や記録
+      description: "記録(%USERPROFILE%\\.config\\obsos\\obsos.log)には、開いたページのアドレスが残ります。見せたくない行は消してください"

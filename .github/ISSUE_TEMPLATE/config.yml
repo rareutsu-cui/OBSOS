@@ -1,0 +1,5 @@
+blank_issues_enabled: true
+contact_links:
+  - name: テストの手順 / How to test
+    url: https://github.com/rareutsu-cui/OBSOS/blob/ja/docs/TESTING.md
+    about: 試す前にご覧ください。 Please read this before testing.
