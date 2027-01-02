@@ -22,7 +22,7 @@ Rust製のWebエンジン [Servo](https://servo.org) を使うブラウザ [OBSO
 ## コードについて
 
 - 日本語版の変更は `ja` ブランチ、Mac版は `ja-mac` ブランチにあります。`main` は原作のままです。
-- 日本語化と機能改善のコードは、生成AI(Claude)を使って作成しています。開発方針の策定、実機での検証、公開の判断は、プロジェクト管理者(rareutsu)が行っています。
+- 日本語化と機能改善のコードは、生成AI(Claude)を使って作成しています。開発方針の策定、実機での検証、公開の判断は、プロジェクト管理者(rareutsu-cui)が行っています。
 - 原作の説明は [README-original-ru.md](docs/README-original-ru.md)(ロシア語)にあります。
 
 ## 権利
@@ -42,4 +42,4 @@ An **unofficial, experimental** Japanese edition of [OBSOS](https://github.com/a
 - [Contributing](CONTRIBUTING.md#english) and [building](docs/BUILDING.md#english)
 - [Report a result](https://github.com/rareutsu-cui/OBSOS/issues/new/choose)
 
-The code this edition adds is written with generative AI (Claude). The project maintainer (rareutsu) sets the direction, tests on real hardware and decides what is released. Please do not send problems with this edition to the original author.
+The code this edition adds is written with generative AI (Claude). The project maintainer (rareutsu-cui) sets the direction, tests on real hardware and decides what is released. Please do not send problems with this edition to the original author.
