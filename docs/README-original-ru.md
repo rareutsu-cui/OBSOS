@@ -139,7 +139,7 @@ cargo build --release
 * Пробелы Servo 0.9: нет Media Source Extensions (YouTube). CSS-маски — только
   значки (картинка-маска поверх сплошного цвета).
 * WebGL и звонки (WebRTC, микрофон) — только на Windows; на freeos выключены.
-  Звонки пока сырые: соединяются, но без звука — см. [TODO.md](TODO.md).
+  Звонки пока сырые: соединяются, но без звука — см. [TODO.md](../TODO.md).
 * Без фичи `video` (и на freeos) `<video>` никогда не сообщает о загрузке:
   событие `load` не наступает, а некоторые страницы (github.com) падают.
 
@@ -148,8 +148,8 @@ cargo build --release
 Свой код OBSOS — © 2026 Roman <anomal3@yandex.ru>, на выбор под одной из
 двух лицензий:
 
-* MIT — [LICENSE-MIT](LICENSE-MIT);
-* Apache License 2.0 — [LICENSE-APACHE](LICENSE-APACHE).
+* MIT — [LICENSE-MIT](../LICENSE-MIT);
+* Apache License 2.0 — [LICENSE-APACHE](../LICENSE-APACHE).
 
 Пользоваться, менять и встраивать OBSOS в свои программы (в том числе
 закрытые) можно свободно, сохраняя уведомление об авторстве. Если не
