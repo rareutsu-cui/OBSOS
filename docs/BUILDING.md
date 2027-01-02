@@ -4,7 +4,7 @@
 
 この手順は、GitHub Actionsで動いている設定([windows.yml](../.github/workflows/windows.yml)、[mac.yml](https://github.com/rareutsu-cui/OBSOS/blob/ja-mac/.github/workflows/mac.yml))をもとに書いています。**手元のWindowsやMacでは確かめていません。** 足りないものがあれば、Issuesで知らせてください。
 
-GitHubの環境では、1回のビルドに30分ほどかかります。
+GitHubの環境では、1回のビルドに30分ほどかかります。**かかる時間は、通信の状態やパソコンの性能などの環境によって変わります。**
 
 ## Windows
 
@@ -59,7 +59,7 @@ sh installer/mac/bundle.sh target/release/obsos "$v" dist
 
 ## English
 
-These steps follow the GitHub Actions setup ([windows.yml](../.github/workflows/windows.yml), [mac.yml](https://github.com/rareutsu-cui/OBSOS/blob/ja-mac/.github/workflows/mac.yml)). **They have not been checked on a local Windows PC or Mac**, so please open an issue if something is missing. A build takes about 30 minutes on GitHub's machines.
+These steps follow the GitHub Actions setup ([windows.yml](../.github/workflows/windows.yml), [mac.yml](https://github.com/rareutsu-cui/OBSOS/blob/ja-mac/.github/workflows/mac.yml)). **They have not been checked on a local Windows PC or Mac**, so please open an issue if something is missing. A build takes about 30 minutes on GitHub's machines. **The time varies with your connection and your computer.**
 
 - **Windows:** install Visual Studio 2022 or its Build Tools with "Desktop development with C++", LLVM (`clang-cl`), Python 3 and rustup, then run the PowerShell commands above. `core.autocrlf` changes your global git setting; it is needed because the patches depend on line endings. The short `CARGO_TARGET_DIR` avoids Windows path length limits.
 - **Mac:** install the Xcode command line tools, Python 3 and rustup, then run the shell commands above from the `ja-mac` branch.
