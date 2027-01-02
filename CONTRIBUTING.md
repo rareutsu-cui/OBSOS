@@ -20,7 +20,7 @@
 
 ## AIの利用
 
-日本語化と機能改善のコードは、生成AI(Claude)を使って作成しています。開発方針の策定、実機での検証、公開の判断は、プロジェクト管理者(rareutsu-cui)が行っています。AIを使った変更も受け付けますが、使ったことを明記し、自分で内容を確かめてください。
+日本語化と機能改善のコードは、生成AI(Claude)を使って作成しています。開発方針の策定、進行の管理、実機での検証、公開の判断は、プロジェクト管理者(rareutsu-cui)が行っています。AIを使った変更も受け付けますが、使ったことを明記し、自分で内容を確かめてください。
 
 Servoには、AIで作った変更についての独自の決まりがあります。このリポジトリのコードを、そのままServoへ送らないでください。
 
@@ -38,5 +38,5 @@ Testing, translation and code are all welcome, in Japanese or English.
 - **Code:** please discuss large changes in an issue first. Branch from `ja` (Windows) or `ja-mac` (Mac) and send the pull request to the same branch. Say what you tested and where, and what you did not test.
 - **Build:** see [Building](docs/BUILDING.md#english).
 - **Where help is needed most:** Windows text input (TSF), winit, WebRender, and packaging and signing for macOS.
-- **AI:** the code this edition adds is written with generative AI (Claude). The project maintainer (rareutsu-cui) sets the direction, tests on real hardware and decides what is released. AI-assisted changes are accepted if you say so and have checked them yourself. Servo has its own policy on AI-generated contributions, so please do not submit code from this repository to Servo as is.
+- **AI:** the code this edition adds is written with generative AI (Claude). The project maintainer (rareutsu-cui) sets the direction, manages the schedule, tests on real hardware and decides what is released. AI-assisted changes are accepted if you say so and have checked them yourself. Servo has its own policy on AI-generated contributions, so please do not submit code from this repository to Servo as is.
 - **Licence:** contributions are published under MIT or Apache-2.0, the same as the original.
